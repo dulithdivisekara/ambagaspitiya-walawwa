@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">Ambagaspitiya Walawwa</h1>
+<h1 align="center">Ambagaspitiya Walawwa<br /><sub>අඹගස්පිටිය වලව්ව</sub></h1>
 
 <p align="center">
-  An interactive 3D exterior web showcase of a 100+ year old early Kandyan ancestral home along B242 Kudugala–Wattegama Road, Sri Lanka.
+  An interactive 3D exterior web showcase of a 100+ year old early Kandyan ancestral home along B242 Kudugala-Wattegama Road (කුඩුගල-වත්තේගම මාර්ගය), Sri Lanka.
 </p>
 
 <p align="center">
@@ -28,9 +28,9 @@
 
 ## About
 
-Ambagaspitiya Walawwa is a century-old ancestral residence nestled in the Kandyan hills of Sri Lanka along the B242 Kudugala–Wattegama Road. This website lets anyone walk around the exterior of the house and its surrounding garden directly inside a desktop or mobile web browser, with no downloads or plugins needed.
+**Ambagaspitiya Walawwa (අඹගස්පිටිය වලව්ව)** is a century-old ancestral residence nestled in the Kandyan hills (මහනුවර) of Sri Lanka along the B242 Kudugala-Wattegama Road (කුඩුගල-වත්තේගම මාර්ගය). This website lets anyone walk around the exterior of the house and its surrounding garden directly inside a desktop or mobile web browser, with no downloads or plugins needed.
 
-Every exterior detail—from the deep Calicut clay-tile roof and carved white `wadimbu` eaves to the front veranda (`isthoppuwa`), lattice screens, double teak front door, cobblestone driveway, and roadside `10 km.` milepost—was recreated from real-world walkthrough footage to preserve the look and feel of the home.
+Every exterior detail, including the deep Calicut clay-tile roof (*ulu*, උළු), carved white *wadimbu* (වඩිම්බු) eaves, upper-story loft (*uda thattuwa*, උඩ තට්ටුව), front veranda (*isthoppuwa*, ඉස්තෝප්පුව), slender lattice screens, double teak front door, outer plinth corridor (*pila*, පිල), cobblestone driveway, and roadside `10 km.` milepost, was recreated from real-world walkthrough footage to preserve the look and feel of the home.
 
 <p align="center">
   <a href="https://ambagaspitiya-walawwa.dulith.me">
@@ -42,21 +42,21 @@ Visit the live showcase at [ambagaspitiya-walawwa.dulith.me](https://ambagaspiti
 
 ## Time of Day
 
-Switch the atmosphere at any moment using the **Day**, **Golden Hour**, and **Night** buttons in the top-right corner. At sunset and night, the exterior black coach lanterns, veranda pendant bulbs, and shrine flame light up warmly around the white limewashed walls.
+Switch the atmosphere at any moment using the **Day**, **Golden Hour**, and **Night** buttons in the top-right corner. At sunset and night, the exterior black coach lanterns, veranda pendant bulbs, and shrine oil lamp (*pahana*, පහන) light up warmly around the white limewashed walls.
 
-| Day | Golden Hour | Night |
+| Day (දිවා කාලය) | Golden Hour (සැන්දෑව) | Night (රාත්‍රිය) |
 | :---: | :---: | :---: |
 | <img src="assets/screenshots/time-day.png" alt="Front elevation in bright tropical daylight" width="100%" /> | <img src="assets/screenshots/time-golden-hour.png" alt="Front elevation during warm golden hour sunset" width="100%" /> | <img src="assets/screenshots/time-night.png" alt="Front elevation at night with glowing exterior lanterns" width="100%" /> |
-| Bright tropical daylight showing the pure-white walls, terracotta tiles, and garden. | Low warm sunlight with soft shadows and exterior lanterns beginning to glow. | Deep evening sky illuminated by the coach lanterns, hanging veranda bulbs, and shrine lamp. |
+| Bright tropical daylight showing the pure-white walls, terracotta *ulu* (උළු) roof tiles, and garden. | Low warm sunlight with soft shadows and exterior lanterns beginning to glow. | Deep evening sky illuminated by the coach lanterns, hanging veranda bulbs, and shrine *pahana* (පහන). |
 
 ## Around the House
 
-Explore every angle of the exterior—from the shaded front veranda to the twin North cross-gables and the quiet rear courtyard overlooking the bathing tank.
+Explore every angle of the exterior, from the shaded front *isthoppuwa* (ඉස්තෝප්පුව) to the twin North cross-gables and the quiet rear courtyard overlooking the bathing tank (*nana tankiya*, නාන ටැංකිය).
 
-| Veranda (`isthoppuwa`) | Aerial Site Overview | Rear Courtyard |
+| Veranda (ඉස්තෝප්පුව) | Aerial Site Overview (ගුවන් දසුන) | Rear Courtyard (පසුපස මිදුල) |
 | :---: | :---: | :---: |
 | <img src="assets/screenshots/veranda-closeup.png" alt="Close-up of the front veranda showing columns, lattice screens, and lounge chairs" width="100%" /> | <img src="assets/screenshots/aerial-overview.png" alt="Aerial view showing the full roof structure, cobblestone driveway, gate, and B242 road" width="100%" /> | <img src="assets/screenshots/rear-courtyard.png" alt="Rear courtyard showing kitchen wing, concrete bathing tank, water tanks, and hanging pots" width="100%" /> |
-| Turned columns, slender diagonal lattice screens, *haansi putu* chairs, and the centered entry step. | Full roof hierarchy meeting the cobblestone driveway, road-parallel gate, and curved B242 road. | Straight West wall, kitchen wing, outdoor concrete bathing tank, and hanging clay planters. |
+| Turned columns, slender diagonal lattice screens, *haansi putu* (හාන්සි පුටු) chairs, and the centered semi-circular *pila* (පිල) entry step. | Full roof hierarchy meeting the cobblestone driveway, road-parallel gate, and curved B242 Kudugala-Wattegama Road. | Straight West wall, kitchen wing, outdoor concrete *nana tankiya* (නාන ටැංකිය), and hanging clay planters. |
 
 For a full plain-language guide to the traditional architectural features shown in this model, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
