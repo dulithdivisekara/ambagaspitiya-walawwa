@@ -1,0 +1,12 @@
+node_modules
+dist
+.cloudflare
+IMG_*.MP4
+reference_frames
+.agents
+PLAN.md
+PROJECT_CONTEXT.md
+.env
+.env.*
+.DS_Store
+*.log

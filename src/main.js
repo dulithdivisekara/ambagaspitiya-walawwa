@@ -1,0 +1,422 @@
+import './style.css';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+
+import { createMaterials } from './materials.js';
+import { buildTerrain, getTerrainHeight } from './scene/terrain.js';
+import { buildHouse } from './scene/house.js';
+import { buildLampsAndLightingFixtures } from './scene/lamps.js';
+import { buildPropsAndGarden } from './scene/props.js';
+
+const PRESETS = {
+  front: {
+    pos: new THREE.Vector3(1.2, 3.6, 15.2),
+    target: new THREE.Vector3(1.0, 2.5, 2.2),
+  },
+  side: {
+    pos: new THREE.Vector3(-13.8, 3.1, -1.6),
+    target: new THREE.Vector3(-1.0, 1.9, -1.6),
+  },
+  north: {
+    pos: new THREE.Vector3(14.5, 4.1, -1.6),
+    target: new THREE.Vector3(4.5, 2.2, -1.6),
+  },
+  veranda: {
+    pos: new THREE.Vector3(1.2, 1.85, 9.6),
+    target: new THREE.Vector3(1.0, 1.35, 4.0),
+  },
+  aerial: {
+    pos: new THREE.Vector3(-16.5, 22.0, 26.5),
+    target: new THREE.Vector3(1.0, 0.0, 2.5),
+  },
+  roof: {
+    pos: new THREE.Vector3(9.2, 8.6, 8.8),
+    target: new THREE.Vector3(0.8, 4.5, 0.5),
+  },
+  roof_ne: {
+    pos: new THREE.Vector3(11.2, 5.2, 6.6),
+    target: new THREE.Vector3(4.2, 3.4, 2.4),
+  },
+  driveway: {
+    pos: new THREE.Vector3(-7.5, 3.4, 24.5),
+    target: new THREE.Vector3(1.2, -1.7, 18.6),
+  },
+  lamp: {
+    pos: new THREE.Vector3(-6.85, 2.42, 0.45),
+    target: new THREE.Vector3(-5.42, 2.34, -0.15),
+  },
+  rear: {
+    pos: new THREE.Vector3(6.4, 4.4, -15.6),
+    target: new THREE.Vector3(-1.2, 2.3, -8.2),
+  },
+};
+
+const wrap = document.getElementById('canvas-wrap');
+const loadingOverlay = document.getElementById('loading');
+const progressBar = document.getElementById('progress-bar');
+const loadingStatus = document.getElementById('loading-status');
+
+// Renderer with strict notebook performance budget
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#c8d8e6');
+scene.fog = new THREE.FogExp2('#c9d6dc', 0.0085);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.15, 160);
+camera.position.copy(PRESETS.front.pos);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 1.4;
+controls.maxDistance = 46;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.target.copy(PRESETS.front.target);
+controls.update();
+
+// Loading manager
+const manager = new THREE.LoadingManager();
+manager.onProgress = (_url, loaded, total) => {
+  const pct = Math.min(95, Math.round((loaded / Math.max(1, total)) * 90) + 5);
+  progressBar.style.width = `${pct}%`;
+  loadingStatus.textContent = `${pct}%`;
+};
+manager.onLoad = () => {
+  progressBar.style.width = '100%';
+  loadingStatus.textContent = '100%';
+  setTimeout(() => loadingOverlay.classList.add('hidden'), 220);
+};
+
+// Materials & Scene Construction
+const mats = createMaterials(renderer, manager);
+const terrain = buildTerrain(mats);
+const house = buildHouse(mats);
+const lamps = buildLampsAndLightingFixtures(mats);
+const { group: propsGroup, vehiclesGroup } = buildPropsAndGarden(mats);
+
+scene.add(terrain, house, lamps.group, propsGroup);
+
+// Procedural Night Sky Dome (lightweight gradient shader)
+const nightSkyGeo = new THREE.SphereGeometry(95, 24, 16);
+const nightSkyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color('#091021') },
+    horizonColor: { value: new THREE.Color('#1a2540') },
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 topColor;
+    uniform vec3 horizonColor;
+    varying vec3 vWorldPos;
+    void main() {
+      float h = clamp(normalize(vWorldPos).y * 1.4, 0.0, 1.0);
+      gl_FragColor = vec4(mix(horizonColor, topColor, pow(h, 0.7)), 1.0);
+    }
+  `,
+});
+const nightSkyDome = new THREE.Mesh(nightSkyGeo, nightSkyMat);
+nightSkyDome.visible = false;
+scene.add(nightSkyDome);
+
+// Primary lights (shadow map capped at 1024 on mobile, 2048 on desktop)
+const isMobile = window.innerWidth < 768;
+const shadowSize = isMobile ? 1024 : 2048;
+
+const sunLight = new THREE.DirectionalLight('#fff6e5', 2.4);
+sunLight.position.set(14, 20, 16);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 65;
+const sd = 20;
+sunLight.shadow.camera.left = -sd;
+sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd;
+sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.03;
+scene.add(sunLight);
+
+const hemiLight = new THREE.HemisphereLight('#d6e8f8', '#5c5b43', 0.85);
+scene.add(hemiLight);
+
+// Load 1K HDRIs asynchronously (non-blocking)
+const hdrLoader = new HDRLoader();
+const envCache = { day: null, golden: null };
+let currentMode = 'day';
+
+async function ensureHDR(mode) {
+  if (mode === 'night') return null;
+  if (envCache[mode]) return envCache[mode];
+  const file =
+    mode === 'day'
+      ? './hdri/kloofendal_43d_clear_puresky_1k.hdr'
+      : './hdri/spruit_sunrise_1k.hdr';
+  try {
+    const tex = await hdrLoader.loadAsync(file);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    envCache[mode] = tex;
+    return tex;
+  } catch (err) {
+    console.warn(`HDRI load failed for ${mode}:`, err);
+    return null;
+  }
+}
+
+async function setLighting(mode, instant = false) {
+  currentMode = mode;
+  document.body.classList.toggle('mode-night', mode === 'night');
+  document.querySelectorAll('.pill-btn[data-light]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.light === mode);
+  });
+
+  if (mode === 'day') {
+    nightSkyDome.visible = false;
+    sunLight.color.set('#fff6e5');
+    sunLight.intensity = 2.4;
+    sunLight.position.set(14, 20, 16);
+    hemiLight.color.set('#d6e8f8');
+    hemiLight.groundColor.set('#5c5b43');
+    hemiLight.intensity = 0.85;
+    scene.fog.color.set('#c9d6dc');
+    scene.fog.density = 0.0085;
+    renderer.toneMappingExposure = 1.02;
+    scene.environmentIntensity = 0.85;
+  } else if (mode === 'golden') {
+    nightSkyDome.visible = false;
+    sunLight.color.set('#ffae63');
+    sunLight.intensity = 2.65;
+    sunLight.position.set(-18, 7.5, 16);
+    hemiLight.color.set('#f5c08e');
+    hemiLight.groundColor.set('#4c3d2d');
+    hemiLight.intensity = 0.6;
+    scene.fog.color.set('#d8b08a');
+    scene.fog.density = 0.011;
+    renderer.toneMappingExposure = 0.98;
+    scene.environmentIntensity = 0.72;
+  } else {
+    nightSkyDome.visible = true;
+    scene.background = new THREE.Color('#0c1324');
+    scene.environment = null;
+    sunLight.color.set('#6e8bc9');
+    sunLight.intensity = 0.72;
+    sunLight.position.set(-12, 18, 12);
+    hemiLight.color.set('#3e5484');
+    hemiLight.groundColor.set('#1f1c18');
+    hemiLight.intensity = 0.56;
+    scene.fog.color.set('#0f1728');
+    scene.fog.density = 0.012;
+    renderer.toneMappingExposure = 1.08;
+  }
+
+  lamps.updateLightingMode(mode);
+
+  if (mode !== 'night') {
+    const hdr = await ensureHDR(mode);
+    if (hdr && currentMode === mode) {
+      scene.environment = hdr;
+      scene.background = hdr;
+    }
+  }
+  if (instant) {
+    renderer.render(scene, camera);
+  }
+}
+
+// Smooth cubic-eased camera transition
+let animState = null;
+function setPreset(name, instant = false) {
+  const p = PRESETS[name];
+  if (!p) return;
+  document.querySelectorAll('.dock-btn[data-preset]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === name);
+  });
+
+  if (instant) {
+    animState = null;
+    camera.position.copy(p.pos);
+    controls.target.copy(p.target);
+    controls.update();
+    renderer.render(scene, camera);
+    return;
+  }
+
+  animState = {
+    startPos: camera.position.clone(),
+    startTarget: controls.target.clone(),
+    endPos: p.pos.clone(),
+    endTarget: p.target.clone(),
+    elapsed: 0,
+    duration: 0.9,
+  };
+}
+
+// Cancel transition when user starts interacting
+controls.addEventListener('start', () => {
+  animState = null;
+});
+
+// WASD / Arrow / Q-E free movement controls
+const heldKeys = new Set();
+const MOVE_CODES = new Set([
+  'KeyW', 'KeyS', 'KeyA', 'KeyD',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight',
+]);
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+  if (MOVE_CODES.has(e.code)) {
+    heldKeys.add(e.code);
+  }
+});
+window.addEventListener('keyup', (e) => {
+  heldKeys.delete(e.code);
+});
+window.addEventListener('blur', () => {
+  heldKeys.clear();
+});
+const _fwd = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+
+// UI Wiring
+document.querySelectorAll('.pill-btn[data-light]').forEach((btn) => {
+  btn.addEventListener('click', () => setLighting(btn.dataset.light));
+});
+document.querySelectorAll('.dock-btn[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+});
+
+const vehiclesBtn = document.getElementById('btn-vehicles');
+let vehiclesVisible = true;
+function setVehiclesVisible(v) {
+  vehiclesVisible = Boolean(v);
+  vehiclesGroup.visible = vehiclesVisible;
+  vehiclesBtn.classList.toggle('active', vehiclesVisible);
+  vehiclesBtn.setAttribute('aria-pressed', String(vehiclesVisible));
+}
+vehiclesBtn.addEventListener('click', () => setVehiclesVisible(!vehiclesVisible));
+
+const toggleUiBtn = document.getElementById('btn-toggle-ui');
+toggleUiBtn.addEventListener('click', () => {
+  const collapsed = document.body.classList.toggle('ui-collapsed');
+  toggleUiBtn.textContent = collapsed ? 'Show UI' : 'Hide UI';
+});
+
+// Resize handler
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Animation Loop
+const compassRose = document.getElementById('compass-rose');
+const timer = new THREE.Timer();
+function animate() {
+  timer.update();
+  const dt = Math.min(0.05, timer.getDelta());
+
+  if (animState) {
+    animState.elapsed += dt;
+    const t = Math.min(1, animState.elapsed / animState.duration);
+    const e = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(animState.startPos, animState.endPos, e);
+    controls.target.lerpVectors(animState.startTarget, animState.endTarget, e);
+    if (t >= 1) animState = null;
+  }
+
+  // Apply smooth WASD / Arrow / Q-E movement
+  let moveF = 0;
+  let moveR = 0;
+  let moveY = 0;
+  if (heldKeys.has('KeyW') || heldKeys.has('ArrowUp')) moveF += 1;
+  if (heldKeys.has('KeyS') || heldKeys.has('ArrowDown')) moveF -= 1;
+  if (heldKeys.has('KeyD') || heldKeys.has('ArrowRight')) moveR += 1;
+  if (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft')) moveR -= 1;
+  if (heldKeys.has('KeyE')) moveY += 1;
+  if (heldKeys.has('KeyQ')) moveY -= 1;
+  if (moveF !== 0 || moveR !== 0 || moveY !== 0) {
+    animState = null;
+    camera.getWorldDirection(_fwd);
+    _fwd.y = 0;
+    if (_fwd.lengthSq() > 1e-6) _fwd.normalize();
+    _right.crossVectors(_fwd, _up).normalize();
+    const speed = heldKeys.has('ShiftLeft') || heldKeys.has('ShiftRight') ? 14.0 : 7.0;
+    const step = speed * dt;
+    const dx = (_fwd.x * moveF + _right.x * moveR) * step;
+    const dz = (_fwd.z * moveF + _right.z * moveR) * step;
+    const dy = moveY * step;
+    const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -29, 29);
+    const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -29, 29);
+    const appliedDx = nextX - camera.position.x;
+    const appliedDz = nextZ - camera.position.z;
+    const minY = getTerrainHeight(nextX, nextZ) + 0.55;
+    const nextY = THREE.MathUtils.clamp(camera.position.y + dy, minY, 32);
+    const appliedDy = nextY - camera.position.y;
+    camera.position.set(nextX, nextY, nextZ);
+    controls.target.x += appliedDx;
+    controls.target.y += appliedDy;
+    controls.target.z += appliedDz;
+  }
+
+  controls.update();
+
+  // Rotate compass needle to match azimuth relative to +Z (East/Front)
+  const az = controls.getAzimuthalAngle();
+  if (compassRose) {
+    compassRose.style.transform = `rotate(${Math.round((-az * 180) / Math.PI)}deg)`;
+  }
+
+  renderer.render(scene, camera);
+}
+
+// Kick off initial lighting & render loop
+setLighting('day');
+renderer.setAnimationLoop(animate);
+
+// Public debug / verification handle
+window.__walawwaApp = {
+  setPreset: (name, instant = true) => setPreset(name, instant),
+  setLighting: (mode, instant = true) => setLighting(mode, instant),
+  setCamera: (pos, target) => {
+    animState = null;
+    camera.position.set(pos[0], pos[1], pos[2]);
+    controls.target.set(target[0], target[1], target[2]);
+    controls.update();
+    renderer.render(scene, camera);
+  },
+  getCamera: () => ({
+    pos: [camera.position.x, camera.position.y, camera.position.z],
+    target: [controls.target.x, controls.target.y, controls.target.z],
+  }),
+  setVehiclesVisible,
+  getStats: () => ({
+    triangles: renderer.info.render.triangles,
+    calls: renderer.info.render.calls,
+    geometries: renderer.info.memory.geometries,
+    textures: renderer.info.memory.textures,
+    lighting: currentMode,
+    vehiclesVisible,
+  }),
+};
