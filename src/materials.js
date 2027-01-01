@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function loadPBRSet(loader, folder, repeatX = 1, repeatY = 1, maxAniso = 4) {
+function loadPBRSet(loader, folder, repeatX = 1, repeatY = 1, maxAniso = 4, maps = { diff: true, normal: true, rough: true }) {
   const prep = (url, isColor = false) => {
     const tex = loader.load(url);
     tex.wrapS = THREE.RepeatWrapping;
@@ -10,28 +10,32 @@ function loadPBRSet(loader, folder, repeatX = 1, repeatY = 1, maxAniso = 4) {
     if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   };
-  return {
-    map: prep(`${folder}/diff.jpg`, true),
-    normalMap: prep(`${folder}/nor_gl.jpg`, false),
-    roughnessMap: prep(`${folder}/rough.jpg`, false),
-  };
+  const out = {};
+  if (maps.diff) out.map = prep(`${folder}/diff.jpg`, true);
+  if (maps.normal) out.normalMap = prep(`${folder}/nor_gl.jpg`, false);
+  if (maps.rough) out.roughnessMap = prep(`${folder}/rough.jpg`, false);
+  return out;
 }
 
-function makeVerandaFloorCanvas() {
+function makeVerandaFloorCanvas(isMobile = false) {
+  const s = isMobile ? 0.5 : 1.0;
+  const w = Math.round(1024 * s);
+  const h = Math.round(512 * s);
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d');
 
   // Polished grey cement base
   ctx.fillStyle = '#9a9b95';
-  ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillRect(0, 0, w, h);
 
   // Subtle trowel mottling
-  for (let i = 0; i < 500; i++) {
-    const x = Math.random() * 1024;
-    const y = Math.random() * 512;
-    const r = 12 + Math.random() * 38;
+  const mottleCount = isMobile ? 260 : 500;
+  for (let i = 0; i < mottleCount; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const r = (12 + Math.random() * 38) * s;
     const shade = 135 + Math.floor(Math.random() * 38);
     ctx.fillStyle = `rgba(${shade}, ${shade}, ${shade - 5}, 0.12)`;
     ctx.beginPath();
@@ -41,24 +45,24 @@ function makeVerandaFloorCanvas() {
 
   // Three iconic terracotta-red rectangular painted borders (from frame_193, frame_230)
   ctx.strokeStyle = '#964938';
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 14 * s;
   const bays = [
-    { x: 52, y: 78, w: 266, h: 356 },
-    { x: 378, y: 78, w: 266, h: 356 },
-    { x: 704, y: 78, w: 266, h: 356 },
+    { x: 52 * s, y: 78 * s, w: 266 * s, h: 356 * s },
+    { x: 378 * s, y: 78 * s, w: 266 * s, h: 356 * s },
+    { x: 704 * s, y: 78 * s, w: 266 * s, h: 356 * s },
   ];
   for (const b of bays) {
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     ctx.strokeStyle = 'rgba(120,52,38,0.35)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(b.x + 14, b.y + 14, b.w - 28, b.h - 28);
+    ctx.lineWidth = 3 * s;
+    ctx.strokeRect(b.x + 14 * s, b.y + 14 * s, b.w - 28 * s, b.h - 28 * s);
     ctx.strokeStyle = '#964938';
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 14 * s;
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = isMobile ? 2 : 4;
   return tex;
 }
 
@@ -139,26 +143,26 @@ export function makeMilepostCanvas() {
   return tex;
 }
 
-export function createMaterials(renderer, manager) {
+export function createMaterials(renderer, manager, options = {}) {
+  const { isMobile = false } = options;
   const loader = new THREE.TextureLoader(manager);
-  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 2 : 4);
 
   const roofTex = loadPBRSet(loader, './textures/roof_tiles', 4, 2.5, maxAniso);
-  const plasterTex = loadPBRSet(loader, './textures/white_plaster_02', 2.5, 1.5, maxAniso);
-  const yellowPlasterTex = loadPBRSet(loader, './textures/yellow_plaster', 1.8, 1.2, maxAniso);
+  const plasterTex = loadPBRSet(loader, './textures/white_plaster_02', 2.5, 1.5, maxAniso, { diff: false, normal: true, rough: true });
+  const yellowPlasterTex = loadPBRSet(loader, './textures/yellow_plaster', 1.8, 1.2, maxAniso, { diff: false, normal: true, rough: false });
   const concFloorTex = loadPBRSet(loader, './textures/concrete_floor_worn_001', 2.5, 2.5, maxAniso);
   const concWallTex = loadPBRSet(loader, './textures/concrete_wall_003', 1.5, 1.2, maxAniso);
   const raftersTex = loadPBRSet(loader, './textures/weathered_brown_planks', 2.2, 2.2, maxAniso);
   const teakTex = loadPBRSet(loader, './textures/wood_table_worn', 1.2, 1.2, maxAniso);
   const cobbleTex = loadPBRSet(loader, './textures/grassy_cobblestone', 2.0, 7.0, maxAniso);
   const dirtTex = loadPBRSet(loader, './textures/brown_mud_leaves_01', 9, 9, maxAniso);
-  const grassTex = loadPBRSet(loader, './textures/forrest_ground_01', 10, 10, maxAniso);
   const ironTex = loadPBRSet(loader, './textures/corrugated_iron', 3, 2, maxAniso);
   const barkTex = loadPBRSet(loader, './textures/bark_brown_02', 1.2, 3.5, maxAniso);
   const asphaltTex = loadPBRSet(loader, './textures/asphalt_02', 12, 1.8, maxAniso);
   const wickerTex = loadPBRSet(loader, './textures/wicker', 2, 2, maxAniso);
 
-  const verandaFloorMap = makeVerandaFloorCanvas();
+  const verandaFloorMap = makeVerandaFloorCanvas(isMobile);
   const frostedGlassMap = makeFrostedFloralGlassCanvas();
 
   return {
@@ -316,12 +320,6 @@ export function createMaterials(renderer, manager) {
       roughness: 0.98,
       metalness: 0.0,
     }),
-    grassGround: new THREE.MeshStandardMaterial({
-      ...grassTex,
-      color: new THREE.Color('#5a753d'),
-      roughness: 0.98,
-      metalness: 0.0,
-    }),
     asphalt: new THREE.MeshStandardMaterial({
       ...asphaltTex,
       color: new THREE.Color('#707069'),
@@ -345,22 +343,40 @@ export function createMaterials(renderer, manager) {
       roughness: 0.85,
       metalness: 0.02,
     }),
-    glassClear: new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#e8f2f5'),
-      transparent: true,
-      opacity: 0.34,
-      roughness: 0.12,
-      metalness: 0.05,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-    waterSurface: new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#3b5642'),
-      transparent: true,
-      opacity: 0.82,
-      roughness: 0.12,
-      metalness: 0.1,
-    }),
+    glassClear: isMobile
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#e8f2f5'),
+          transparent: true,
+          opacity: 0.34,
+          roughness: 0.14,
+          metalness: 0.05,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#e8f2f5'),
+          transparent: true,
+          opacity: 0.34,
+          roughness: 0.12,
+          metalness: 0.05,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+    waterSurface: isMobile
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#3b5642'),
+          transparent: true,
+          opacity: 0.82,
+          roughness: 0.14,
+          metalness: 0.1,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#3b5642'),
+          transparent: true,
+          opacity: 0.82,
+          roughness: 0.12,
+          metalness: 0.1,
+        }),
     leafGreen: new THREE.MeshStandardMaterial({
       color: new THREE.Color('#3c6228'),
       roughness: 0.78,

@@ -1,12 +1,24 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+function normalizeForMerge(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  for (const attrName of Object.keys(g.attributes)) {
+    if (attrName !== 'position' && attrName !== 'normal') {
+      g.deleteAttribute(attrName);
+    }
+  }
+  if (!g.attributes.normal) {
+    g.computeVertexNormals();
+  }
+  return g;
+}
 
 /**
- * Exact procedural reconstruction of the black cast-aluminum hexagonal
+ * Shared procedural geometry templates for the black cast-aluminum hexagonal
  * coach-lantern wall sconce shown in reference_frames/frame_081_03m39s.jpg
  */
-function buildCoachLantern(mats, bulbMat, glassMat) {
-  const g = new THREE.Group();
-
+function createCoachLanternGeometries() {
   // Scrolled hexagonal wall backplate (sits flush against local -Z wall, facing +Z)
   const plateShape = new THREE.Shape();
   plateShape.moveTo(0, 0.095);
@@ -16,12 +28,15 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
   plateShape.lineTo(-0.06, -0.055);
   plateShape.lineTo(-0.055, 0.055);
   plateShape.closePath();
-  const backplate = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(plateShape, { depth: 0.022, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1 }),
-    mats.ironBlack
-  );
-  backplate.position.set(0, -0.08, 0);
-  g.add(backplate);
+
+  const backplateGeo = new THREE.ExtrudeGeometry(plateShape, {
+    depth: 0.022,
+    bevelEnabled: true,
+    bevelSize: 0.004,
+    bevelThickness: 0.004,
+    bevelSegments: 1,
+  });
+  backplateGeo.translate(0, -0.08, 0);
 
   // Concave swept bracket arm
   const armCurve = new THREE.CatmullRomCurve3([
@@ -29,8 +44,7 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
     new THREE.Vector3(0, -0.065, 0.085),
     new THREE.Vector3(0, -0.055, 0.145),
   ]);
-  const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 10, 0.014, 6, false), mats.ironBlack);
-  g.add(arm);
+  const armGeo = new THREE.TubeGeometry(armCurve, 10, 0.014, 6, false);
 
   // Turned downward bottom finial
   const finPts = [
@@ -41,9 +55,8 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
     new THREE.Vector2(0.026, 0.012),
     new THREE.Vector2(0.048, 0.03),
   ];
-  const baseFinial = new THREE.Mesh(new THREE.LatheGeometry(finPts, 10), mats.ironBlack);
-  baseFinial.position.set(0, -0.065, 0.145);
-  g.add(baseFinial);
+  const baseFinialGeo = new THREE.LatheGeometry(finPts, 10);
+  baseFinialGeo.translate(0, -0.065, 0.145);
 
   // Curved glass bell
   const glassPts = [
@@ -52,11 +65,11 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
     new THREE.Vector2(0.074, 0.135),
     new THREE.Vector2(0.078, 0.178),
   ];
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(glassPts, 6), glassMat);
-  glass.position.set(0, -0.065, 0.145);
-  g.add(glass);
+  const glassGeo = new THREE.LatheGeometry(glassPts, 6);
+  glassGeo.translate(0, -0.065, 0.145);
 
   // 6 slim curved ribs around glass
+  const ribGeos = [];
   for (let i = 0; i < 6; i++) {
     const ang = (i / 6) * Math.PI * 2;
     const pts = glassPts.map(
@@ -67,18 +80,8 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
           0.145 + Math.sin(ang) * (p.x + 0.003)
         )
     );
-    const rib = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, 0.0055, 4, false),
-      mats.ironBlack
-    );
-    g.add(rib);
+    ribGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, 0.0055, 4, false));
   }
-
-  // White LED teardrop bulb inside
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), bulbMat);
-  bulb.scale.set(0.85, 1.25, 0.85);
-  bulb.position.set(0, 0.045, 0.145);
-  g.add(bulb);
 
   // Flared stepped domed hood & upright spire finial
   const hoodPts = [
@@ -91,19 +94,48 @@ function buildCoachLantern(mats, bulbMat, glassMat) {
     new THREE.Vector2(0.015, 0.264),
     new THREE.Vector2(0.003, 0.305),
   ];
-  const hood = new THREE.Mesh(new THREE.LatheGeometry(hoodPts, 10), mats.ironBlack);
-  hood.position.set(0, -0.065, 0.145);
-  g.add(hood);
+  const hoodGeo = new THREE.LatheGeometry(hoodPts, 10);
+  hoodGeo.translate(0, -0.065, 0.145);
 
-  // Vertical white PVC wire conduit running up to eave
-  const conduit = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.85, 0.014), mats.ironWhite);
-  conduit.position.set(0, 0.38, 0.008);
-  g.add(conduit);
+  // Merge all static black metal parts into 1 shared BufferGeometry
+  const blackRaw = [backplateGeo, armGeo, baseFinialGeo, ...ribGeos, hoodGeo];
+  const blackNormalized = blackRaw.map(normalizeForMerge);
+  const blackMergedGeo = mergeGeometries(blackNormalized, false);
+  const blackFallbackGeos = blackMergedGeo ? null : blackRaw;
+  if (blackMergedGeo) {
+    blackRaw.forEach((g) => g.dispose());
+    blackNormalized.forEach((g) => g.dispose());
+  } else {
+    blackNormalized.forEach((g) => g.dispose());
+  }
 
+  // Shared teardrop bulb geometry
+  const bulbGeo = new THREE.SphereGeometry(0.032, 10, 8);
+  bulbGeo.scale(0.85, 1.25, 0.85);
+  bulbGeo.translate(0, 0.045, 0.145);
+
+  // Shared vertical white PVC wire conduit
+  const conduitGeo = new THREE.BoxGeometry(0.018, 0.85, 0.014);
+  conduitGeo.translate(0, 0.38, 0.008);
+
+  return { blackMergedGeo, blackFallbackGeos, glassGeo, bulbGeo, conduitGeo };
+}
+
+function buildCoachLantern(geos, mats, bulbMat, glassMat) {
+  const g = new THREE.Group();
+  if (geos.blackMergedGeo) {
+    g.add(new THREE.Mesh(geos.blackMergedGeo, mats.ironBlack));
+  } else {
+    geos.blackFallbackGeos.forEach((geo) => g.add(new THREE.Mesh(geo, mats.ironBlack)));
+  }
+  g.add(new THREE.Mesh(geos.glassGeo, glassMat));
+  g.add(new THREE.Mesh(geos.bulbGeo, bulbMat));
+  g.add(new THREE.Mesh(geos.conduitGeo, mats.ironWhite));
   return g;
 }
 
-export function buildLampsAndLightingFixtures(mats) {
+export function buildLampsAndLightingFixtures(mats, options = {}) {
+  const { isMobile = false } = options;
   const group = new THREE.Group();
   group.name = 'ExteriorLamps';
 
@@ -114,20 +146,33 @@ export function buildLampsAndLightingFixtures(mats) {
     roughness: 0.25,
   });
 
-  const lanternGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#e8f0f2',
-    emissive: '#ffaa44',
-    emissiveIntensity: 0.0,
-    transparent: true,
-    opacity: 0.42,
-    roughness: 0.15,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
+  const lanternGlassMat = isMobile
+    ? new THREE.MeshStandardMaterial({
+        color: '#e8f0f2',
+        emissive: '#ffaa44',
+        emissiveIntensity: 0.0,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.18,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: '#e8f0f2',
+        emissive: '#ffaa44',
+        emissiveIntensity: 0.0,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.15,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      });
 
   const flameMat = new THREE.MeshBasicMaterial({
     color: '#ffbe4f',
   });
+
+  const lanternGeos = createCoachLanternGeometries();
 
   // 8 Black Hexagonal Coach-Lantern Wall Sconces (exact spacing between updated windows!)
   const placements = [
@@ -145,7 +190,7 @@ export function buildLampsAndLightingFixtures(mats) {
   ];
 
   placements.forEach((p, idx) => {
-    const lamp = buildCoachLantern(mats, bulbMat, lanternGlassMat);
+    const lamp = buildCoachLantern(lanternGeos, mats, bulbMat, lanternGlassMat);
     lamp.name = `CoachLantern_${idx}`;
     lamp.position.set(p.pos[0], p.pos[1], p.pos[2]);
     lamp.rotation.y = p.rotY;

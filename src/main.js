@@ -56,10 +56,29 @@ const wrap = document.getElementById('canvas-wrap');
 const loadingOverlay = document.getElementById('loading');
 const progressBar = document.getElementById('progress-bar');
 const loadingStatus = document.getElementById('loading-status');
+const contextLostBanner = document.getElementById('context-lost-banner');
+const controlsDrawer = document.getElementById('controls-drawer');
+const controlsMenuBtn = document.getElementById('btn-controls-menu');
+const walkPadBtn = document.getElementById('btn-walk-pad');
+const touchWalkPad = document.getElementById('touch-walk-pad');
+const hintTouch = document.getElementById('hint-touch');
 
-// Renderer with strict notebook performance budget
+const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+const getIsMobile = () => isCoarsePointer || Math.min(window.innerWidth, window.innerHeight) < 768;
+const isMobile = getIsMobile();
+
+const BASE_FOV = 44;
+function computeResponsiveFov(aspect) {
+  if (aspect >= 1.0) return BASE_FOV;
+  const baseRad = THREE.MathUtils.degToRad(BASE_FOV);
+  const effectiveAspect = Math.max(aspect, 0.58);
+  const vFovRad = 2 * Math.atan(Math.tan(baseRad / 2) / effectiveAspect);
+  return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFovRad), BASE_FOV, 66);
+}
+
+// Renderer with strict notebook & mobile performance budget
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -67,11 +86,15 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 wrap.appendChild(renderer.domElement);
 
+// Prevent Safari pinch-gesture page zoom over the 3D canvas
+renderer.domElement.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c8d8e6');
 scene.fog = new THREE.FogExp2('#c9d6dc', 0.0085);
 
-const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.15, 160);
+const initAspect = window.innerWidth / Math.max(1, window.innerHeight);
+const camera = new THREE.PerspectiveCamera(computeResponsiveFov(initAspect), initAspect, 0.15, 160);
 camera.position.copy(PRESETS.front.pos);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -80,6 +103,13 @@ controls.dampingFactor = 0.07;
 controls.minDistance = 1.4;
 controls.maxDistance = 46;
 controls.maxPolarAngle = Math.PI * 0.485;
+controls.touches = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_PAN,
+};
+controls.rotateSpeed = isMobile ? 0.72 : 1.0;
+controls.zoomSpeed = isMobile ? 0.85 : 1.0;
+controls.panSpeed = isMobile ? 0.8 : 1.0;
 controls.target.copy(PRESETS.front.target);
 controls.update();
 
@@ -97,10 +127,10 @@ manager.onLoad = () => {
 };
 
 // Materials & Scene Construction
-const mats = createMaterials(renderer, manager);
+const mats = createMaterials(renderer, manager, { isMobile });
 const terrain = buildTerrain(mats);
 const house = buildHouse(mats);
-const lamps = buildLampsAndLightingFixtures(mats);
+const lamps = buildLampsAndLightingFixtures(mats, { isMobile });
 const { group: propsGroup, vehiclesGroup } = buildPropsAndGarden(mats);
 
 scene.add(terrain, house, lamps.group, propsGroup);
@@ -137,7 +167,6 @@ nightSkyDome.visible = false;
 scene.add(nightSkyDome);
 
 // Primary lights (shadow map capped at 1024 on mobile, 2048 on desktop)
-const isMobile = window.innerWidth < 768;
 const shadowSize = isMobile ? 1024 : 2048;
 
 const sunLight = new THREE.DirectionalLight('#fff6e5', 2.4);
@@ -300,11 +329,50 @@ const _right = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 
 // UI Wiring
-document.querySelectorAll('.pill-btn[data-light]').forEach((btn) => {
-  btn.addEventListener('click', () => setLighting(btn.dataset.light));
+let drawerOpen = false;
+function setDrawerOpen(open) {
+  drawerOpen = Boolean(open);
+  if (controlsDrawer) controlsDrawer.classList.toggle('open', drawerOpen);
+  if (controlsMenuBtn) controlsMenuBtn.setAttribute('aria-expanded', String(drawerOpen));
+}
+
+if (controlsMenuBtn) {
+  controlsMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setDrawerOpen(!drawerOpen);
+  });
+}
+
+wrap.addEventListener('pointerdown', () => {
+  if (drawerOpen) setDrawerOpen(false);
+  if (hintTouch && !hintTouch.classList.contains('faded')) {
+    hintTouch.classList.add('faded');
+  }
 });
+
+// Auto-fade touch gesture hint after 5s
+if (hintTouch) {
+  setTimeout(() => hintTouch.classList.add('faded'), 5000);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
+});
+
+document.querySelectorAll('.pill-btn[data-light]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setLighting(btn.dataset.light);
+    if (getIsMobile()) setDrawerOpen(false);
+  });
+});
+
 document.querySelectorAll('.dock-btn[data-preset]').forEach((btn) => {
-  btn.addEventListener('click', () => setPreset(btn.dataset.preset));
+  btn.addEventListener('click', () => {
+    setPreset(btn.dataset.preset);
+    if (getIsMobile()) {
+      btn.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' });
+    }
+  });
 });
 
 const vehiclesBtn = document.getElementById('btn-vehicles');
@@ -317,17 +385,78 @@ function setVehiclesVisible(v) {
 }
 vehiclesBtn.addEventListener('click', () => setVehiclesVisible(!vehiclesVisible));
 
+// Optional Mobile Touch Walk Pad
+const heldTouchMoves = new Set();
+let walkPadVisible = false;
+function setWalkPadVisible(v) {
+  walkPadVisible = Boolean(v);
+  if (touchWalkPad) touchWalkPad.hidden = !walkPadVisible;
+  if (walkPadBtn) {
+    walkPadBtn.classList.toggle('active', walkPadVisible);
+    walkPadBtn.setAttribute('aria-pressed', String(walkPadVisible));
+  }
+  if (!walkPadVisible) heldTouchMoves.clear();
+}
+if (walkPadBtn) {
+  walkPadBtn.addEventListener('click', () => {
+    setWalkPadVisible(!walkPadVisible);
+    if (getIsMobile()) setDrawerOpen(false);
+  });
+}
+if (touchWalkPad) {
+  touchWalkPad.querySelectorAll('[data-move]').forEach((btn) => {
+    const dir = btn.dataset.move;
+    const press = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      heldTouchMoves.add(dir);
+      btn.classList.add('pressed');
+    };
+    const release = () => {
+      heldTouchMoves.delete(dir);
+      btn.classList.remove('pressed');
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  });
+}
+
 const toggleUiBtn = document.getElementById('btn-toggle-ui');
 toggleUiBtn.addEventListener('click', () => {
   const collapsed = document.body.classList.toggle('ui-collapsed');
   toggleUiBtn.textContent = collapsed ? 'Show UI' : 'Hide UI';
+  if (collapsed && drawerOpen) setDrawerOpen(false);
 });
 
-// Resize handler
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// Responsive Viewport / Orientation handler (dynamic portrait FOV)
+function updateViewport() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const aspect = w / Math.max(1, h);
+  camera.aspect = aspect;
+  camera.fov = computeResponsiveFov(aspect);
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, getIsMobile() ? 1.25 : 1.5));
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', updateViewport);
+window.addEventListener('orientationchange', () => {
+  updateViewport();
+  setTimeout(updateViewport, 150);
+});
+
+// WebGL Context Loss & Restore Recovery
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  if (contextLostBanner) contextLostBanner.hidden = false;
+  renderer.setAnimationLoop(null);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  if (contextLostBanner) contextLostBanner.hidden = true;
+  renderer.render(scene, camera);
+  if (!document.hidden) renderer.setAnimationLoop(animate);
 });
 
 // Animation Loop
@@ -346,16 +475,16 @@ function animate() {
     if (t >= 1) animState = null;
   }
 
-  // Apply smooth WASD / Arrow / Q-E movement
+  // Apply smooth WASD / Arrow / Q-E / Touch Walk Pad movement
   let moveF = 0;
   let moveR = 0;
   let moveY = 0;
-  if (heldKeys.has('KeyW') || heldKeys.has('ArrowUp')) moveF += 1;
-  if (heldKeys.has('KeyS') || heldKeys.has('ArrowDown')) moveF -= 1;
-  if (heldKeys.has('KeyD') || heldKeys.has('ArrowRight')) moveR += 1;
-  if (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft')) moveR -= 1;
-  if (heldKeys.has('KeyE')) moveY += 1;
-  if (heldKeys.has('KeyQ')) moveY -= 1;
+  if (heldKeys.has('KeyW') || heldKeys.has('ArrowUp') || heldTouchMoves.has('forward')) moveF += 1;
+  if (heldKeys.has('KeyS') || heldKeys.has('ArrowDown') || heldTouchMoves.has('back')) moveF -= 1;
+  if (heldKeys.has('KeyD') || heldKeys.has('ArrowRight') || heldTouchMoves.has('right')) moveR += 1;
+  if (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft') || heldTouchMoves.has('left')) moveR -= 1;
+  if (heldKeys.has('KeyE') || heldTouchMoves.has('up')) moveY += 1;
+  if (heldKeys.has('KeyQ') || heldTouchMoves.has('down')) moveY -= 1;
   if (moveF !== 0 || moveR !== 0 || moveY !== 0) {
     animState = null;
     camera.getWorldDirection(_fwd);
@@ -391,6 +520,18 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+// Pause rendering when tab/app is backgrounded to save mobile battery
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    heldKeys.clear();
+    heldTouchMoves.clear();
+    renderer.setAnimationLoop(null);
+  } else {
+    timer.update();
+    renderer.setAnimationLoop(animate);
+  }
+});
+
 // Kick off initial lighting & render loop
 setLighting('day');
 renderer.setAnimationLoop(animate);
@@ -399,6 +540,8 @@ renderer.setAnimationLoop(animate);
 window.__walawwaApp = {
   setPreset: (name, instant = true) => setPreset(name, instant),
   setLighting: (mode, instant = true) => setLighting(mode, instant),
+  setDrawerOpen,
+  setWalkPadVisible,
   setCamera: (pos, target) => {
     animState = null;
     camera.position.set(pos[0], pos[1], pos[2]);
@@ -416,7 +559,10 @@ window.__walawwaApp = {
     calls: renderer.info.render.calls,
     geometries: renderer.info.memory.geometries,
     textures: renderer.info.memory.textures,
+    fov: Math.round(camera.fov * 10) / 10,
     lighting: currentMode,
     vehiclesVisible,
+    drawerOpen,
+    walkPadVisible,
   }),
 };

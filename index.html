@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a211d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Ambagaspitiya Walawwa — Interactive 3D Exterior Plan</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,3 3,15 7,15 7,28 25,28 25,15 29,15' fill='%23a64a2d'/><rect x='13' y='19' width='6' height='9' fill='%23f8f3ea'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,6 +29,11 @@
       </div>
     </div>
 
+    <!-- WebGL Context Lost Banner -->
+    <div id="context-lost-banner" class="context-lost-banner" role="status" aria-live="polite" hidden>
+      Restoring 3D view…
+    </div>
+
     <!-- Header / Title Badge -->
     <header class="hud-top-left hud-collapsible">
       <div class="title-card glass-panel">
@@ -36,25 +44,50 @@
     <!-- Top-Right Controls -->
     <aside class="hud-top-right">
       <div class="controls-row">
-        <div class="hud-collapsible glass-panel pill-group" role="group" aria-label="Lighting mode">
-          <button class="pill-btn active" data-light="day" title="Tropical Daylight">
-            <span>Day</span>
-          </button>
-          <button class="pill-btn" data-light="golden" title="Golden Hour Sunlight">
-            <span>Golden Hour</span>
-          </button>
-          <button class="pill-btn" data-light="night" title="Night with Exterior Lamps">
-            <span>Night</span>
-          </button>
+        <!-- Pop-down drawer on mobile (<= 768px), inline controls on desktop -->
+        <div id="controls-drawer" class="controls-drawer hud-collapsible" role="region" aria-label="Scene controls">
+          <div class="drawer-section-label">Lighting</div>
+          <div class="glass-panel pill-group" role="group" aria-label="Lighting mode">
+            <button class="pill-btn active" data-light="day" title="Tropical Daylight">
+              <span>Day</span>
+            </button>
+            <button class="pill-btn" data-light="golden" title="Golden Hour Sunlight">
+              <span>Golden Hour</span>
+            </button>
+            <button class="pill-btn" data-light="night" title="Night with Exterior Lamps">
+              <span>Night</span>
+            </button>
+          </div>
+
+          <div class="drawer-actions">
+            <button
+              id="btn-vehicles"
+              class="glass-panel icon-pill active"
+              title="Toggle Toyota LiteAce &amp; Yamaha Ray ZR"
+              aria-pressed="true"
+            >
+              Vehicles
+            </button>
+
+            <button
+              id="btn-walk-pad"
+              class="glass-panel icon-pill walk-pad-toggle"
+              title="Toggle on-screen touch walk controls"
+              aria-pressed="false"
+            >
+              Walk Pad
+            </button>
+          </div>
         </div>
 
         <button
-          id="btn-vehicles"
-          class="hud-collapsible glass-panel icon-pill active"
-          title="Toggle Toyota LiteAce & Yamaha Ray ZR"
-          aria-pressed="true"
+          id="btn-controls-menu"
+          class="hud-collapsible glass-panel icon-pill mobile-menu-btn"
+          title="Open Controls Menu"
+          aria-expanded="false"
+          aria-controls="controls-drawer"
         >
-          Vehicles
+          Controls
         </button>
 
         <button
@@ -78,6 +111,20 @@
       </div>
     </aside>
 
+    <!-- Optional Mobile Touch Walk Pad (hidden by default) -->
+    <div id="touch-walk-pad" class="touch-walk-pad hud-collapsible" aria-label="Touch movement pad" hidden>
+      <div class="dpad-grid">
+        <button class="pad-btn pad-up" data-move="forward" aria-label="Move forward">▲</button>
+        <button class="pad-btn pad-left" data-move="left" aria-label="Move left">◀</button>
+        <button class="pad-btn pad-right" data-move="right" aria-label="Move right">▶</button>
+        <button class="pad-btn pad-down" data-move="back" aria-label="Move backward">▼</button>
+      </div>
+      <div class="elev-stack">
+        <button class="pad-btn pad-elev" data-move="up" aria-label="Move up">Up</button>
+        <button class="pad-btn pad-elev" data-move="down" aria-label="Move down">Dn</button>
+      </div>
+    </div>
+
     <!-- Bottom Camera Preset Dock -->
     <nav class="hud-bottom hud-collapsible" aria-label="Camera presets">
       <div class="glass-panel dock">
@@ -89,7 +136,8 @@
         <button class="dock-btn" data-preset="lamp">Lamp Detail</button>
         <button class="dock-btn" data-preset="rear">Rear Courtyard</button>
       </div>
-      <div class="hint-line">Drag to orbit · Scroll to zoom · WASD to move · Q/E up/down · Shift faster</div>
+      <div class="hint-line hint-desktop">Drag to orbit · Scroll to zoom · WASD to move · Q/E up/down · Shift faster</div>
+      <div class="hint-line hint-touch" id="hint-touch">1 finger orbit · Pinch zoom · 2 fingers pan</div>
     </nav>
 
     <script type="module" src="/src/main.js"></script>
