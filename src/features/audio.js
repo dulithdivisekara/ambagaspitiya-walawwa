@@ -2,21 +2,10 @@ import './audio-quality.css';
 
 /**
  * Pure Web Audio API procedural Kandyan ambient soundscape (zero downloads, muted by default).
- * Adapts dynamically to `walawwa:climate` events:
- * - Day Clear/Mist: gentle low-passed breeze + occasional soft synthesized bird calls
- * - Night: warm soft Kandyan cricket/cicada shimmer
- * - Monsoon Rain: layered filtered rain patter on clay tiles + soft distant rumble
  */
 export function initAudio() {
-  const dock = document.getElementById('feature-dock');
-  const btn = document.createElement('button');
-  btn.id = 'btn-sound';
-  btn.type = 'button';
-  btn.className = 'glass-panel feature-pill';
-  btn.textContent = 'Sound: Off';
-  btn.setAttribute('aria-pressed', 'false');
-  btn.title = 'Toggle procedural Kandyan ambient soundscape';
-  if (dock) dock.appendChild(btn);
+  const deskBtn = document.getElementById('btn-sound-desk');
+  const mobBtn = document.getElementById('btn-sound-mob');
 
   let enabled = false;
   let ctx = null;
@@ -27,6 +16,16 @@ export function initAudio() {
   let birdTimer = null;
   let thunderTimer = null;
   let climateState = { hour: 11.5, weather: 'clear', isNight: false };
+
+  function syncButtons() {
+    [deskBtn, mobBtn].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle('active', enabled);
+      b.setAttribute('aria-pressed', String(enabled));
+      const label = b.querySelector('.btn-label') || b;
+      label.textContent = enabled ? 'Sound: On' : 'Sound';
+    });
+  }
 
   function createNoiseBuffer(audioCtx, type = 'pink') {
     const len = audioCtx.sampleRate * 3;
@@ -57,7 +56,6 @@ export function initAudio() {
     masterGain.gain.value = 0.0;
     masterGain.connect(ctx.destination);
 
-    // Monsoon rain bed (pink noise -> bandpass)
     const rainSrc = ctx.createBufferSource();
     rainSrc.buffer = createNoiseBuffer(ctx, 'pink');
     rainSrc.loop = true;
@@ -70,7 +68,6 @@ export function initAudio() {
     rainSrc.connect(rainFilter).connect(rainGain).connect(masterGain);
     rainSrc.start();
 
-    // Soft hill-country breeze (brown noise -> lowpass)
     const breezeSrc = ctx.createBufferSource();
     breezeSrc.buffer = createNoiseBuffer(ctx, 'brown');
     breezeSrc.loop = true;
@@ -82,7 +79,6 @@ export function initAudio() {
     breezeSrc.connect(breezeFilter).connect(breezeGain).connect(masterGain);
     breezeSrc.start();
 
-    // Night crickets / cicadas shimmer (subtle dual sine AM)
     const cOsc = ctx.createOscillator();
     cOsc.type = 'sine';
     cOsc.frequency.value = 4150;
@@ -150,9 +146,7 @@ export function initAudio() {
 
   function setEnabled(on) {
     enabled = Boolean(on);
-    btn.classList.toggle('active', enabled);
-    btn.setAttribute('aria-pressed', String(enabled));
-    btn.textContent = enabled ? 'Sound: On' : 'Sound: Off';
+    syncButtons();
     if (enabled) {
       ensureContext();
       if (ctx && ctx.state === 'suspended') ctx.resume();
@@ -167,7 +161,9 @@ export function initAudio() {
     applyMix();
   }
 
-  btn.addEventListener('click', () => setEnabled(!enabled));
+  deskBtn?.addEventListener('click', () => setEnabled(!enabled));
+  mobBtn?.addEventListener('click', () => setEnabled(!enabled));
+  syncButtons();
 
   window.addEventListener('walawwa:climate', (e) => {
     if (e.detail) climateState = e.detail;

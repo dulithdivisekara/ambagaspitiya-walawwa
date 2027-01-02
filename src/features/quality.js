@@ -1,25 +1,15 @@
 import './audio-quality.css';
 
 const MODES = ['auto', 'eco', 'high'];
-const LABELS = { auto: 'Quality: Auto', eco: 'Quality: Eco', high: 'Quality: High' };
 const STORAGE_KEY = 'walawwa_quality_mode';
 
 export function initQuality({ renderer, sunLight, isMobile, registerFeatureUpdater }) {
-  const dock = document.getElementById('feature-dock');
   let mode = 'auto';
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (MODES.includes(saved)) mode = saved;
   } catch {}
 
-  const btn = document.createElement('button');
-  btn.id = 'btn-quality';
-  btn.type = 'button';
-  btn.className = 'glass-panel feature-pill';
-  btn.title = 'Cycle graphics quality (Auto / Eco / High)';
-  if (dock) dock.appendChild(btn);
-
-  // Optional FPS & draw-call badge (toggled by F key, hidden by default)
   const badge = document.createElement('div');
   badge.className = 'glass-panel fps-badge';
   badge.hidden = true;
@@ -28,8 +18,6 @@ export function initQuality({ renderer, sunLight, isMobile, registerFeatureUpdat
 
   function applyMode(next) {
     mode = MODES.includes(next) ? next : 'auto';
-    btn.textContent = LABELS[mode];
-    btn.classList.toggle('active', mode !== 'auto');
     try {
       localStorage.setItem(STORAGE_KEY, mode);
     } catch {}
@@ -53,12 +41,15 @@ export function initQuality({ renderer, sunLight, isMobile, registerFeatureUpdat
     renderer.shadowMap.enabled = shadowsOn;
     if (sunLight) sunLight.castShadow = shadowsOn;
     window.__walawwaClimate?.setDensityScale?.(density);
+    window.dispatchEvent(new CustomEvent('walawwa:quality', { detail: { mode } }));
   }
 
-  btn.addEventListener('click', () => {
+  function cycle() {
     const idx = MODES.indexOf(mode);
-    applyMode(MODES[(idx + 1) % MODES.length]);
-  });
+    const next = MODES[(idx + 1) % MODES.length];
+    applyMode(next);
+    return next;
+  }
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -86,7 +77,7 @@ export function initQuality({ renderer, sunLight, isMobile, registerFeatureUpdat
 
   applyMode(mode);
 
-  const api = { setMode: applyMode, getMode: () => mode };
+  const api = { setMode: applyMode, cycle, getMode: () => mode };
   window.__walawwaQuality = api;
   return api;
 }

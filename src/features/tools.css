@@ -1,15 +1,15 @@
-/* Phase 3: Tools Popover, Measure Readout & Toast */
+/* Phase 3: Tools Popover (Desktop top-right anchored), Measure Readout & Toast */
 .tools-popover {
   position: fixed;
-  top: calc(106px + var(--safe-top));
-  left: calc(16px + var(--safe-left));
-  width: min(260px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
+  top: calc(62px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  width: 268px;
   padding: 12px;
   border-radius: 16px;
-  z-index: 18;
+  z-index: 24;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   opacity: 0;
   pointer-events: none;
   transform: translateY(-6px);
@@ -45,7 +45,7 @@ body.ui-collapsed .measure-hud {
   font-family: inherit;
   font-size: 0.76rem;
   font-weight: 500;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-radius: 11px;
   cursor: pointer;
   display: flex;
@@ -78,17 +78,17 @@ body.mode-night .tools-item.active {
 
 .tools-item-meta {
   font-size: 0.66rem;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
 .measure-hud {
   position: fixed;
-  top: calc(106px + var(--safe-top));
+  top: calc(64px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 14px;
   border-radius: 999px;
-  z-index: 22;
+  z-index: 26;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -155,13 +155,11 @@ body.mode-night .measure-btn {
 
 @media (max-width: 768px) {
   .tools-popover {
-    top: calc(96px + var(--safe-top));
-    left: calc(10px + var(--safe-left));
-    width: min(260px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    display: none !important;
   }
 
   .measure-hud {
-    top: calc(96px + var(--safe-top));
+    top: calc(60px + var(--safe-top));
     max-width: calc(100vw - 20px);
     font-size: 0.71rem;
   }

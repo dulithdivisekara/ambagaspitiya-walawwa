@@ -53,7 +53,6 @@ export function createShareHelper({ camera, controls }) {
   async function copyShareUrl() {
     const hash = buildHash();
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
-    window.history.replaceState(null, '', hash);
     try {
       await navigator.clipboard.writeText(url);
       return url;

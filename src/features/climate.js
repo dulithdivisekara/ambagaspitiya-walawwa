@@ -51,6 +51,38 @@ function formatClock(hour) {
   return `${h12}:${String(adjM).padStart(2, '0')} ${ampm}`;
 }
 
+function buildClimateMarkup(prefix) {
+  return `
+    <div class="climate-header">
+      <span class="climate-label">Time of Day · Kandy</span>
+      <span class="climate-clock" data-role="clock">11:30 AM</span>
+    </div>
+    <input
+      id="${prefix}-time-slider"
+      class="climate-slider"
+      data-role="slider"
+      type="range"
+      min="5.5"
+      max="23.5"
+      step="0.05"
+      value="11.5"
+      aria-label="Time of day slider"
+    />
+    <div class="climate-row" role="group" aria-label="Time presets">
+      <button type="button" class="climate-chip" data-hour="6.1">Dawn</button>
+      <button type="button" class="climate-chip active" data-hour="11.5">Day</button>
+      <button type="button" class="climate-chip" data-hour="17.6">Golden</button>
+      <button type="button" class="climate-chip" data-hour="20.8">Night</button>
+    </div>
+    <div class="climate-label">Weather · කාලගුණය</div>
+    <div class="climate-row" role="group" aria-label="Weather mode">
+      ${WEATHER_OPTIONS.map(
+        (o) => `<button type="button" class="climate-chip${o.id === 'clear' ? ' active' : ''}" data-weather="${o.id}">${o.label}</button>`
+      ).join('')}
+    </div>
+  `;
+}
+
 export function initClimate({
   scene,
   renderer,
@@ -72,129 +104,97 @@ export function initClimate({
   let activeHdrMode = 'day';
   let lastLampMode = 'day';
 
-  // Mount UI into #feature-dock
-  const dock = document.getElementById('feature-dock');
-  let toggleBtn = null;
-  let popover = null;
-  let slider = null;
-  let clockEl = null;
+  const containers = [];
+  const toggleBtn = document.getElementById('btn-climate-desk');
 
-  if (dock) {
-    toggleBtn = document.createElement('button');
-    toggleBtn.id = 'btn-climate';
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'glass-panel feature-pill';
-    toggleBtn.textContent = 'Climate';
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    toggleBtn.setAttribute('aria-controls', 'climate-popover');
-    toggleBtn.title = 'Time of day and Sri Lankan weather';
-    dock.appendChild(toggleBtn);
+  // Desktop Popover (anchored top-right under controls bar)
+  const popover = document.createElement('div');
+  popover.id = 'climate-popover';
+  popover.className = 'glass-panel climate-popover hud-collapsible';
+  popover.setAttribute('role', 'region');
+  popover.setAttribute('aria-label', 'Climate and time of day');
+  popover.innerHTML = `<div class="climate-block">${buildClimateMarkup('desk-climate')}</div>`;
+  document.body.appendChild(popover);
+  containers.push(popover);
 
-    popover = document.createElement('div');
-    popover.id = 'climate-popover';
-    popover.className = 'glass-panel climate-popover hud-collapsible';
-    popover.setAttribute('role', 'region');
-    popover.setAttribute('aria-label', 'Climate and time of day');
-    popover.innerHTML = `
-      <div class="climate-header">
-        <span class="climate-label">Time of Day · Kandy</span>
-        <span class="climate-clock" id="climate-clock">11:30 AM</span>
-      </div>
-      <input
-        id="climate-time-slider"
-        class="climate-slider"
-        type="range"
-        min="5.5"
-        max="23.5"
-        step="0.05"
-        value="11.5"
-        aria-label="Time of day slider"
-      />
-      <div class="climate-row" role="group" aria-label="Time presets">
-        <button type="button" class="climate-chip" data-hour="6.1">Dawn</button>
-        <button type="button" class="climate-chip active" data-hour="11.5">Day</button>
-        <button type="button" class="climate-chip" data-hour="17.6">Golden</button>
-        <button type="button" class="climate-chip" data-hour="20.8">Night</button>
-      </div>
-      <div class="climate-label">Weather · කාලගුණය</div>
-      <div class="climate-row" role="group" aria-label="Weather mode">
-        ${WEATHER_OPTIONS.map(
-          (o) => `<button type="button" class="climate-chip${o.id === 'clear' ? ' active' : ''}" data-weather="${o.id}">${o.label}</button>`
-        ).join('')}
-      </div>
-    `;
-    document.body.appendChild(popover);
+  // Mobile Unified Sheet Slot
+  const mobSlot = document.getElementById('mobile-climate-slot');
+  if (mobSlot) {
+    const mobBlock = document.createElement('div');
+    mobBlock.className = 'climate-block';
+    mobBlock.innerHTML = buildClimateMarkup('mob-climate');
+    mobSlot.appendChild(mobBlock);
+    containers.push(mobBlock);
+  }
 
-    slider = popover.querySelector('#climate-time-slider');
-    clockEl = popover.querySelector('#climate-clock');
-
-    const setOpen = (open) => {
-      popoverOpen = Boolean(open);
-      popover.classList.toggle('open', popoverOpen);
+  function setOpen(open) {
+    popoverOpen = Boolean(open);
+    popover.classList.toggle('open', popoverOpen);
+    if (toggleBtn) {
       toggleBtn.setAttribute('aria-expanded', String(popoverOpen));
       toggleBtn.classList.toggle('active', popoverOpen);
-    };
+    }
+  }
 
+  if (toggleBtn) {
     toggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      setOpen(!popoverOpen);
-    });
-
-    const wrap = document.getElementById('canvas-wrap');
-    if (wrap) {
-      wrap.addEventListener('pointerdown', () => {
-        if (popoverOpen) setOpen(false);
-      });
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && popoverOpen) setOpen(false);
-    });
-
-    slider.addEventListener('input', () => {
-      setTime(parseFloat(slider.value));
-    });
-
-    popover.querySelectorAll('[data-hour]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setTime(parseFloat(btn.dataset.hour));
-      });
-    });
-
-    popover.querySelectorAll('[data-weather]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setWeather(btn.dataset.weather);
-      });
+      const next = !popoverOpen;
+      if (next) window.dispatchEvent(new CustomEvent('walawwa:popover', { detail: 'climate' }));
+      setOpen(next);
     });
   }
 
-  function updateUI() {
-    if (clockEl) clockEl.textContent = formatClock(hour);
-    if (slider && Math.abs(parseFloat(slider.value) - hour) > 0.02) {
-      slider.value = String(hour);
+  window.addEventListener('walawwa:popover', (e) => {
+    if (e.detail !== 'climate' && popoverOpen) setOpen(false);
+  });
+
+  const wrap = document.getElementById('canvas-wrap');
+  if (wrap) {
+    wrap.addEventListener('pointerdown', () => {
+      if (popoverOpen) setOpen(false);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && popoverOpen) setOpen(false);
+  });
+
+  containers.forEach((c) => {
+    const sl = c.querySelector('[data-role="slider"]');
+    if (sl) {
+      sl.addEventListener('input', () => setTime(parseFloat(sl.value)));
     }
-    if (popover) {
-      popover.querySelectorAll('[data-hour]').forEach((b) => {
-        const h = parseFloat(b.dataset.hour);
-        b.classList.toggle('active', Math.abs(hour - h) < 0.85);
+    c.querySelectorAll('[data-hour]').forEach((btn) => {
+      btn.addEventListener('click', () => setTime(parseFloat(btn.dataset.hour)));
+    });
+    c.querySelectorAll('[data-weather]').forEach((btn) => {
+      btn.addEventListener('click', () => setWeather(btn.dataset.weather));
+    });
+  });
+
+  function updateUI() {
+    const formatted = formatClock(hour);
+    containers.forEach((c) => {
+      const clock = c.querySelector('[data-role="clock"]');
+      if (clock) clock.textContent = formatted;
+      const sl = c.querySelector('[data-role="slider"]');
+      if (sl && Math.abs(parseFloat(sl.value) - hour) > 0.02) sl.value = String(hour);
+      c.querySelectorAll('[data-hour]').forEach((b) => {
+        b.classList.toggle('active', Math.abs(hour - parseFloat(b.dataset.hour)) < 0.85);
       });
-      popover.querySelectorAll('[data-weather]').forEach((b) => {
+      c.querySelectorAll('[data-weather]').forEach((b) => {
         b.classList.toggle('active', b.dataset.weather === weather);
       });
-    }
+    });
   }
 
   function emit() {
     const isNight = hour >= 18.6 || hour < 5.75;
-    window.dispatchEvent(
-      new CustomEvent('walawwa:climate', {
-        detail: { hour, weather, isNight },
-      })
-    );
+    window.dispatchEvent(new CustomEvent('walawwa:climate', { detail: { hour, weather, isNight } }));
   }
 
   function applyAtmosphere(instant = false) {
-    // Solar elevation arc: rises East (+Z) at 5.75 -> zenith at 12.0 -> sets West (-Z) at 18.25
     const dayProgress = THREE.MathUtils.clamp((hour - 5.75) / 12.5, 0, 1);
     const isNight = hour >= 18.6 || hour < 5.75;
     const goldenFactor = Math.max(
@@ -210,7 +210,6 @@ export function initClimate({
 
     weatherSys.setNightFactor(nightFactor);
 
-    // Sun position
     if (isNight) {
       sunLight.position.set(-12, 18, 12);
     } else if (Math.abs(hour - MODE_HOURS.golden) < 0.35) {
@@ -219,19 +218,13 @@ export function initClimate({
       sunLight.position.set(14, 20, 16);
     } else {
       const ang = dayProgress * Math.PI;
-      const z = Math.cos(ang) * 20;
-      const y = Math.max(4.5, Math.sin(ang) * 22);
-      const x = Math.sin(ang * 0.7) * 14 - 4;
-      sunLight.position.set(x, y, z);
+      sunLight.position.set(Math.sin(ang * 0.7) * 14 - 4, Math.max(4.5, Math.sin(ang) * 22), Math.cos(ang) * 20);
     }
 
-    // Color & intensity blending
     if (hour < 8.0) {
-      const t = THREE.MathUtils.clamp((hour - 5.75) / 2.25, 0, 1);
-      _sunCol.copy(C_DAWN_SUN).lerp(C_NOON_SUN, t);
+      _sunCol.copy(C_DAWN_SUN).lerp(C_NOON_SUN, THREE.MathUtils.clamp((hour - 5.75) / 2.25, 0, 1));
     } else if (hour > 15.5) {
-      const t = THREE.MathUtils.clamp((hour - 15.5) / 2.2, 0, 1);
-      _sunCol.copy(C_NOON_SUN).lerp(C_GOLDEN_SUN, t);
+      _sunCol.copy(C_NOON_SUN).lerp(C_GOLDEN_SUN, THREE.MathUtils.clamp((hour - 15.5) / 2.2, 0, 1));
     } else {
       _sunCol.copy(C_NOON_SUN);
     }
@@ -241,17 +234,12 @@ export function initClimate({
     _gndCol.copy(C_DAY_GND).lerp(C_GOLDEN_GND, goldenFactor).lerp(C_NIGHT_GND, nightFactor);
     _fogCol.copy(C_DAY_FOG).lerp(C_GOLDEN_FOG, goldenFactor).lerp(C_NIGHT_FOG, nightFactor);
 
-    baseSunIntensity =
-      THREE.MathUtils.lerp(2.4, 2.65, goldenFactor) * (1 - nightFactor) + 0.96 * nightFactor;
-    let hemiIntensity =
-      THREE.MathUtils.lerp(0.85, 0.68, goldenFactor) * (1 - nightFactor) + 0.82 * nightFactor;
-    let fogDensity =
-      THREE.MathUtils.lerp(0.0115, 0.0125, goldenFactor) * (1 - nightFactor) + 0.0125 * nightFactor;
-    let exposure =
-      THREE.MathUtils.lerp(1.02, 1.0, goldenFactor) * (1 - nightFactor) + 1.16 * nightFactor;
+    baseSunIntensity = THREE.MathUtils.lerp(2.4, 2.65, goldenFactor) * (1 - nightFactor) + 0.96 * nightFactor;
+    let hemiIntensity = THREE.MathUtils.lerp(0.85, 0.68, goldenFactor) * (1 - nightFactor) + 0.82 * nightFactor;
+    let fogDensity = THREE.MathUtils.lerp(0.0115, 0.0125, goldenFactor) * (1 - nightFactor) + 0.0125 * nightFactor;
+    let exposure = THREE.MathUtils.lerp(1.02, 1.0, goldenFactor) * (1 - nightFactor) + 1.16 * nightFactor;
     let envIntensity = THREE.MathUtils.lerp(0.85, 0.72, goldenFactor);
 
-    // Weather modifiers
     if (weather === 'mist') {
       _fogCol.lerp(C_MIST_FOG, isNight ? 0.25 : 0.72);
       fogDensity = Math.max(fogDensity, isNight ? 0.022 : 0.028);
@@ -277,14 +265,12 @@ export function initClimate({
     renderer.toneMappingExposure = exposure;
     scene.environmentIntensity = envIntensity;
 
-    // Discrete lamp glow mode
     const lampMode = nightFactor > 0.55 ? 'night' : goldenFactor > 0.3 || weather === 'rain' ? 'golden' : 'day';
     if (lampMode !== lastLampMode) {
       lastLampMode = lampMode;
       lamps.updateLightingMode(lampMode);
     }
 
-    // Background & HDRI environment
     const topMode = nightFactor > 0.55 ? 'night' : goldenFactor > 0.38 ? 'golden' : 'day';
     if (topMode !== activeHdrMode || instant) {
       activeHdrMode = topMode;
@@ -299,6 +285,8 @@ export function initClimate({
       nightSkyDome.visible = false;
       if (weather === 'rain') {
         scene.background = _fogCol.clone();
+      } else if (!scene.background || scene.background.isColor) {
+        scene.background = new THREE.Color(topMode === 'golden' ? '#d8b490' : '#c8d8e6');
       }
       if (typeof ensureHDR === 'function') {
         ensureHDR(topMode).then((hdr) => {
@@ -320,8 +308,7 @@ export function initClimate({
   }
 
   function setPresetMode(mode, instant = false) {
-    const h = MODE_HOURS[mode] ?? MODE_HOURS.day;
-    hour = h;
+    hour = MODE_HOURS[mode] ?? MODE_HOURS.day;
     applyAtmosphere(instant);
   }
 
@@ -340,13 +327,13 @@ export function initClimate({
     }
   }
 
-  // Initial sync
   applyAtmosphere(true);
 
   const api = {
     setTime,
     setPresetMode,
     setWeather,
+    setOpen,
     setDensityScale: (s) => weatherSys.setDensityScale(s),
     update,
     getState: () => ({ hour, weather, mode: activeHdrMode }),
