@@ -16,9 +16,13 @@ import { initAudio } from './features/audio.js';
 import { initQuality } from './features/quality.js';
 
 const PRESETS = {
-  front: {
+  landing: {
     pos: new THREE.Vector3(-6.8, 4.8, 15.4),
     target: new THREE.Vector3(0.6, 2.2, 1.0),
+  },
+  front: {
+    pos: new THREE.Vector3(1.2, 3.6, 15.2),
+    target: new THREE.Vector3(1.0, 2.5, 2.2),
   },
   side: {
     pos: new THREE.Vector3(-13.8, 3.1, -1.6),
@@ -99,7 +103,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c8d8e6');
 scene.fog = new THREE.FogExp2('#c9d6dc', 0.0085);
 
-const PORTRAIT_PULLBACK_PRESETS = new Set(['front', 'side', 'north', 'veranda', 'aerial', 'rear']);
+const PORTRAIT_PULLBACK_PRESETS = new Set(['landing', 'front', 'side', 'north', 'veranda', 'aerial', 'rear']);
 function getPresetPose(name) {
   const p = PRESETS[name];
   if (!p) return null;
@@ -117,7 +121,7 @@ function getPresetPose(name) {
 
 const initAspect = window.innerWidth / Math.max(1, window.innerHeight);
 const camera = new THREE.PerspectiveCamera(computeResponsiveFov(initAspect), initAspect, 0.15, 160);
-const initPose = getPresetPose('front');
+const initPose = getPresetPose('landing');
 camera.position.copy(initPose.pos);
 
 const controls = new OrbitControls(camera, renderer.domElement);
