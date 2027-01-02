@@ -8,6 +8,7 @@ import { buildTerrain, getTerrainHeight } from './scene/terrain.js';
 import { buildHouse } from './scene/house.js';
 import { buildLampsAndLightingFixtures } from './scene/lamps.js';
 import { buildPropsAndGarden } from './scene/props.js';
+import { initClimate } from './features/climate.js';
 
 const PRESETS = {
   front: {
@@ -226,61 +227,31 @@ async function ensureHDR(mode) {
   }
 }
 
-async function setLighting(mode, instant = false) {
+function syncLightingButtons(mode) {
   currentMode = mode;
   document.body.classList.toggle('mode-night', mode === 'night');
   document.querySelectorAll('.pill-btn[data-light]').forEach((b) => {
     b.classList.toggle('active', b.dataset.light === mode);
   });
+}
 
-  if (mode === 'day') {
-    nightSkyDome.visible = false;
-    sunLight.color.set('#fff6e5');
-    sunLight.intensity = 2.4;
-    sunLight.position.set(14, 20, 16);
-    hemiLight.color.set('#d6e8f8');
-    hemiLight.groundColor.set('#5c5b43');
-    hemiLight.intensity = 0.85;
-    scene.fog.color.set('#c9d6dc');
-    scene.fog.density = 0.0115;
-    renderer.toneMappingExposure = 1.02;
-    scene.environmentIntensity = 0.85;
-  } else if (mode === 'golden') {
-    nightSkyDome.visible = false;
-    sunLight.color.set('#ffae63');
-    sunLight.intensity = 2.65;
-    sunLight.position.set(-18, 7.5, 16);
-    hemiLight.color.set('#f5c08e');
-    hemiLight.groundColor.set('#604a33');
-    hemiLight.intensity = 0.68;
-    scene.fog.color.set('#d8b490');
-    scene.fog.density = 0.0125;
-    renderer.toneMappingExposure = 1.0;
-    scene.environmentIntensity = 0.72;
-  } else {
-    nightSkyDome.visible = true;
-    scene.background = new THREE.Color('#0c1324');
-    scene.environment = null;
-    sunLight.color.set('#7a9ad6');
-    sunLight.intensity = 0.96;
-    sunLight.position.set(-12, 18, 12);
-    hemiLight.color.set('#4a6494');
-    hemiLight.groundColor.set('#3d2c22');
-    hemiLight.intensity = 0.82;
-    scene.fog.color.set('#0f1728');
-    scene.fog.density = 0.0125;
-    renderer.toneMappingExposure = 1.16;
-  }
+// --- Phase 1: Sri Lankan Climate & Solar Engine ---
+const climate = initClimate({
+  scene,
+  renderer,
+  sunLight,
+  hemiLight,
+  nightSkyDome,
+  lamps,
+  mats,
+  ensureHDR,
+  isMobile,
+  onModeSync: syncLightingButtons,
+});
 
-  lamps.updateLightingMode(mode);
-
-  if (mode !== 'night') {
-    const hdr = await ensureHDR(mode);
-    if (hdr && currentMode === mode) {
-      scene.environment = hdr;
-      scene.background = hdr;
-    }
-  }
+function setLighting(mode, instant = false) {
+  syncLightingButtons(mode);
+  climate.setPresetMode(mode, instant);
   if (instant) {
     renderer.render(scene, camera);
   }
@@ -306,24 +277,19 @@ function segmentHitsHouseBox(a, b) {
   return false;
 }
 
-function setPreset(name, instant = false) {
-  const p = getPresetPose(name);
-  if (!p) return;
-  document.querySelectorAll('.dock-btn[data-preset]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.preset === name);
-  });
-
+function flyTo(pos, target, instant = false) {
+  const endPos = pos.clone ? pos.clone() : new THREE.Vector3(...pos);
+  const endTarget = target.clone ? target.clone() : new THREE.Vector3(...target);
   if (instant) {
     animState = null;
-    camera.position.copy(p.pos);
-    controls.target.copy(p.target);
+    camera.position.copy(endPos);
+    controls.target.copy(endTarget);
     controls.update();
     renderer.render(scene, camera);
     return;
   }
 
   const startPos = camera.position.clone();
-  const endPos = p.pos.clone();
   const mid = startPos.clone().lerp(endPos, 0.5);
   const dist = startPos.distanceTo(endPos);
   const crossesHouse = segmentHitsHouseBox(startPos, endPos);
@@ -349,10 +315,19 @@ function setPreset(name, instant = false) {
   animState = {
     arcCurve,
     startTarget: controls.target.clone(),
-    endTarget: p.target.clone(),
+    endTarget,
     elapsed: 0,
     duration,
   };
+}
+
+function setPreset(name, instant = false) {
+  const p = getPresetPose(name);
+  if (!p) return;
+  document.querySelectorAll('.dock-btn[data-preset]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === name);
+  });
+  flyTo(p.pos, p.target, instant);
 }
 
 // Cancel transition when user starts interacting
@@ -516,12 +491,20 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   if (!document.hidden) renderer.setAnimationLoop(animate);
 });
 
+// Modular feature frame updaters
+const featureUpdaters = [];
+function registerFeatureUpdater(fn) {
+  featureUpdaters.push(fn);
+}
+
 // Animation Loop
 const compassRose = document.getElementById('compass-rose');
 const timer = new THREE.Timer();
+let elapsedTotal = 0;
 function animate() {
   timer.update();
   const dt = Math.min(0.05, timer.getDelta());
+  elapsedTotal += dt;
 
   if (animState) {
     animState.elapsed += dt;
@@ -568,6 +551,11 @@ function animate() {
 
   controls.update();
 
+  climate.update(dt, elapsedTotal, camera.position);
+  for (let i = 0; i < featureUpdaters.length; i++) {
+    featureUpdaters[i](dt, elapsedTotal);
+  }
+
   // Rotate compass needle to match azimuth relative to +Z (East/Front)
   const az = controls.getAzimuthalAngle();
   if (compassRose) {
@@ -590,22 +578,24 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Kick off initial lighting & render loop, then warm Golden Hour HDRI when idle
-setLighting('day').then(() => {
-  const preloadGolden = () => ensureHDR('golden');
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(preloadGolden, { timeout: 3000 });
-  } else {
-    setTimeout(preloadGolden, 2500);
-  }
-});
+setLighting('day');
+const preloadGolden = () => ensureHDR('golden');
+if ('requestIdleCallback' in window) {
+  window.requestIdleCallback(preloadGolden, { timeout: 3000 });
+} else {
+  setTimeout(preloadGolden, 2500);
+}
 renderer.setAnimationLoop(animate);
 
 // Public debug / verification handle
 window.__walawwaApp = {
   setPreset: (name, instant = true) => setPreset(name, instant),
+  flyTo,
   setLighting: (mode, instant = true) => setLighting(mode, instant),
   setDrawerOpen,
   setWalkPadVisible,
+  registerFeatureUpdater,
+  getSceneObjects: () => ({ scene, camera, renderer, controls, house, terrain, getTerrainHeight }),
   setCamera: (pos, target) => {
     animState = null;
     camera.position.set(pos[0], pos[1], pos[2]);

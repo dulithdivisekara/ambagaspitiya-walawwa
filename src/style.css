@@ -172,6 +172,87 @@ body {
   white-space: nowrap;
 }
 
+/* Modular Feature Dock (holds phase-added toggle pills cleanly) */
+.feature-dock {
+  position: fixed;
+  top: calc(62px + var(--safe-top));
+  left: calc(16px + var(--safe-left));
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: min(440px, calc(100vw - 320px));
+}
+
+.feature-pill {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.feature-pill:hover {
+  background: rgba(166, 74, 45, 0.14);
+}
+
+.feature-pill.active {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: #fffaf3;
+}
+
+body.mode-night .feature-pill.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #1c1610;
+}
+
+@media (max-width: 768px) {
+  .feature-dock {
+    top: calc(56px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    max-width: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .feature-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .feature-pill {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .feature-dock {
+    top: calc(50px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    max-width: calc(100vw - 20px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* Top-Right Controls */
 .hud-top-right {
   position: fixed;
