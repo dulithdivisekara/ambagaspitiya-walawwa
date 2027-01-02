@@ -9,6 +9,9 @@ import { buildHouse } from './scene/house.js';
 import { buildLampsAndLightingFixtures } from './scene/lamps.js';
 import { buildPropsAndGarden } from './scene/props.js';
 import { initClimate } from './features/climate.js';
+import { initHotspots } from './features/hotspots.js';
+import { initTour } from './features/tour.js';
+import { initShortcuts } from './features/shortcuts.js';
 
 const PRESETS = {
   front: {
@@ -586,6 +589,11 @@ if ('requestIdleCallback' in window) {
   setTimeout(preloadGolden, 2500);
 }
 renderer.setAnimationLoop(animate);
+
+// --- Phase 2: Storytelling, Auto-Tour & Shortcuts ---
+initHotspots({ camera, flyTo, registerFeatureUpdater });
+initTour({ camera, controls, registerFeatureUpdater });
+initShortcuts({ setPreset });
 
 // Public debug / verification handle
 window.__walawwaApp = {
