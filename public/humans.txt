@@ -1,0 +1,15 @@
+/* TEAM */
+Creator: Dulith Divisekara
+Site: https://dulith.me
+Contact: contact@dulith.me
+GitHub: https://github.com/dulithdivisekara
+Location: Sri Lanka
+
+/* SITE */
+Title: Ambagaspitiya Walawwa (අඹගස්පිටිය වලව්ව)
+Standards: HTML5, CSS3, ES Modules, WebGL, Three.js
+Hosting: Cloudflare Workers Static Assets
+License: PolyForm Noncommercial 1.0.0
+
+/* NOTE */
+Interactive 3D exterior architectural model of a 100+ year old early Kandyan ancestral home along B242 Kudugala-Wattegama Road, Sri Lanka.

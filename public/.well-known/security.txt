@@ -1,0 +1,6 @@
+# Curious researchers: echo "Y3VybCB3aG9hbWkuZHVsaXRoLm1l" | base64 -d
+Contact: mailto:contact@dulith.me
+Expires: 2028-01-01T00:00:00.000Z
+Preferred-Languages: en, si
+Canonical: https://ambagaspitiya-walawwa.dulith.me/.well-known/security.txt
+Policy: https://github.com/dulithdivisekara/ambagaspitiya-walawwa/blob/main/SECURITY.md

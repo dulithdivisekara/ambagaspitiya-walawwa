@@ -114,9 +114,9 @@ function createCoachLanternGeometries() {
   bulbGeo.scale(0.85, 1.25, 0.85);
   bulbGeo.translate(0, 0.045, 0.145);
 
-  // Shared vertical white PVC wire conduit
-  const conduitGeo = new THREE.BoxGeometry(0.018, 0.85, 0.014);
-  conduitGeo.translate(0, 0.38, 0.008);
+  // Shared vertical white PVC wire conduit (tucks cleanly up to eave soffit)
+  const conduitGeo = new THREE.BoxGeometry(0.018, 0.8, 0.014);
+  conduitGeo.translate(0, 0.36, 0.008);
 
   return { blackMergedGeo, blackFallbackGeos, glassGeo, bulbGeo, conduitGeo };
 }

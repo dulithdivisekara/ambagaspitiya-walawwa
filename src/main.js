@@ -43,8 +43,8 @@ const PRESETS = {
     target: new THREE.Vector3(1.2, -1.7, 18.6),
   },
   lamp: {
-    pos: new THREE.Vector3(-6.85, 2.42, 0.45),
-    target: new THREE.Vector3(-5.42, 2.34, -0.15),
+    pos: new THREE.Vector3(-7.45, 2.48, 0.85),
+    target: new THREE.Vector3(-5.42, 2.38, -0.15),
   },
   rear: {
     pos: new THREE.Vector3(6.4, 4.4, -15.6),
@@ -93,9 +93,25 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c8d8e6');
 scene.fog = new THREE.FogExp2('#c9d6dc', 0.0085);
 
+const PORTRAIT_PULLBACK_PRESETS = new Set(['front', 'side', 'north', 'aerial', 'rear']);
+function getPresetPose(name) {
+  const p = PRESETS[name];
+  if (!p) return null;
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const pos = p.pos.clone();
+  const target = p.target.clone();
+  if (aspect < 1.0 && PORTRAIT_PULLBACK_PRESETS.has(name)) {
+    const pull = 1 + Math.min(0.42, (1.0 - aspect) * 0.72);
+    const offset = pos.clone().sub(target).multiplyScalar(pull);
+    pos.copy(target).add(offset);
+  }
+  return { pos, target };
+}
+
 const initAspect = window.innerWidth / Math.max(1, window.innerHeight);
 const camera = new THREE.PerspectiveCamera(computeResponsiveFov(initAspect), initAspect, 0.15, 160);
-camera.position.copy(PRESETS.front.pos);
+const initPose = getPresetPose('front');
+camera.position.copy(initPose.pos);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -110,7 +126,7 @@ controls.touches = {
 controls.rotateSpeed = isMobile ? 0.72 : 1.0;
 controls.zoomSpeed = isMobile ? 0.85 : 1.0;
 controls.panSpeed = isMobile ? 0.8 : 1.0;
-controls.target.copy(PRESETS.front.target);
+controls.target.copy(initPose.target);
 controls.update();
 
 // Loading manager
@@ -226,7 +242,7 @@ async function setLighting(mode, instant = false) {
     hemiLight.groundColor.set('#5c5b43');
     hemiLight.intensity = 0.85;
     scene.fog.color.set('#c9d6dc');
-    scene.fog.density = 0.0085;
+    scene.fog.density = 0.0115;
     renderer.toneMappingExposure = 1.02;
     scene.environmentIntensity = 0.85;
   } else if (mode === 'golden') {
@@ -235,25 +251,25 @@ async function setLighting(mode, instant = false) {
     sunLight.intensity = 2.65;
     sunLight.position.set(-18, 7.5, 16);
     hemiLight.color.set('#f5c08e');
-    hemiLight.groundColor.set('#4c3d2d');
-    hemiLight.intensity = 0.6;
-    scene.fog.color.set('#d8b08a');
-    scene.fog.density = 0.011;
-    renderer.toneMappingExposure = 0.98;
+    hemiLight.groundColor.set('#604a33');
+    hemiLight.intensity = 0.68;
+    scene.fog.color.set('#d8b490');
+    scene.fog.density = 0.0125;
+    renderer.toneMappingExposure = 1.0;
     scene.environmentIntensity = 0.72;
   } else {
     nightSkyDome.visible = true;
     scene.background = new THREE.Color('#0c1324');
     scene.environment = null;
-    sunLight.color.set('#6e8bc9');
-    sunLight.intensity = 0.72;
+    sunLight.color.set('#7a9ad6');
+    sunLight.intensity = 0.96;
     sunLight.position.set(-12, 18, 12);
-    hemiLight.color.set('#3e5484');
-    hemiLight.groundColor.set('#1f1c18');
-    hemiLight.intensity = 0.56;
+    hemiLight.color.set('#4a6494');
+    hemiLight.groundColor.set('#3d2c22');
+    hemiLight.intensity = 0.82;
     scene.fog.color.set('#0f1728');
-    scene.fog.density = 0.012;
-    renderer.toneMappingExposure = 1.08;
+    scene.fog.density = 0.0125;
+    renderer.toneMappingExposure = 1.16;
   }
 
   lamps.updateLightingMode(mode);
@@ -270,10 +286,28 @@ async function setLighting(mode, instant = false) {
   }
 }
 
-// Smooth cubic-eased camera transition
+// Smooth elevated arc camera transition (avoids clipping through roofs & walls)
 let animState = null;
+function segmentHitsHouseBox(a, b) {
+  const minX = -6.3;
+  const maxX = 6.3;
+  const minZ = -10.2;
+  const maxZ = 6.8;
+  const maxY = 8.4;
+  for (let i = 1; i <= 11; i++) {
+    const t = i / 12;
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
+    const z = a.z + (b.z - a.z) * t;
+    if (x > minX && x < maxX && z > minZ && z < maxZ && y < maxY) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function setPreset(name, instant = false) {
-  const p = PRESETS[name];
+  const p = getPresetPose(name);
   if (!p) return;
   document.querySelectorAll('.dock-btn[data-preset]').forEach((b) => {
     b.classList.toggle('active', b.dataset.preset === name);
@@ -288,13 +322,36 @@ function setPreset(name, instant = false) {
     return;
   }
 
+  const startPos = camera.position.clone();
+  const endPos = p.pos.clone();
+  const mid = startPos.clone().lerp(endPos, 0.5);
+  const dist = startPos.distanceTo(endPos);
+  const crossesHouse = segmentHitsHouseBox(startPos, endPos);
+
+  if (crossesHouse) {
+    // Arc gracefully over/outside the roofline so the camera never clips indoors
+    const houseCenter = new THREE.Vector3(0.5, 0, -0.5);
+    const out = new THREE.Vector3(mid.x - houseCenter.x, 0, mid.z - houseCenter.z);
+    if (out.lengthSq() < 0.5) {
+      out.set(startPos.x >= 0 ? 1 : -1, 0, 1).normalize();
+    } else {
+      out.normalize();
+    }
+    mid.y = Math.max(mid.y + 4.8, 10.6);
+    mid.addScaledVector(out, Math.min(7.5, dist * 0.25));
+  } else if (dist > 8) {
+    mid.y += Math.min(2.6, dist * 0.12);
+  }
+
+  const arcCurve = new THREE.QuadraticBezierCurve3(startPos, mid, endPos);
+  const duration = THREE.MathUtils.clamp(0.85 + dist * 0.022, 0.95, 1.45);
+
   animState = {
-    startPos: camera.position.clone(),
+    arcCurve,
     startTarget: controls.target.clone(),
-    endPos: p.pos.clone(),
     endTarget: p.target.clone(),
     elapsed: 0,
-    duration: 0.9,
+    duration,
   };
 }
 
@@ -469,8 +526,8 @@ function animate() {
   if (animState) {
     animState.elapsed += dt;
     const t = Math.min(1, animState.elapsed / animState.duration);
-    const e = 1 - Math.pow(1 - t, 3);
-    camera.position.lerpVectors(animState.startPos, animState.endPos, e);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    animState.arcCurve.getPoint(e, camera.position);
     controls.target.lerpVectors(animState.startTarget, animState.endTarget, e);
     if (t >= 1) animState = null;
   }
@@ -532,8 +589,15 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Kick off initial lighting & render loop
-setLighting('day');
+// Kick off initial lighting & render loop, then warm Golden Hour HDRI when idle
+setLighting('day').then(() => {
+  const preloadGolden = () => ensureHDR('golden');
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(preloadGolden, { timeout: 3000 });
+  } else {
+    setTimeout(preloadGolden, 2500);
+  }
+});
 renderer.setAnimationLoop(animate);
 
 // Public debug / verification handle

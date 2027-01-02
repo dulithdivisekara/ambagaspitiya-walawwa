@@ -84,10 +84,10 @@ function buildWadimbuStrip(length, height = 0.24, material) {
   for (let i = 0; i < count; i++) {
     const cx = startX + i * unit;
     const h = new THREE.Path();
-    h.absellipse(cx - r * 0.85, cy, r * 1.15, r * 0.92, 0, Math.PI * 2, false, 0);
+    h.absellipse(cx - r * 1.15, cy, r * 0.88, r * 0.78, 0, Math.PI * 2, false, 0);
     shape.holes.push(h);
     const h2 = new THREE.Path();
-    h2.absellipse(cx + r * 0.85, cy, r * 1.15, r * 0.92, 0, Math.PI * 2, false, 0);
+    h2.absellipse(cx + r * 1.15, cy, r * 0.88, r * 0.78, 0, Math.PI * 2, false, 0);
     shape.holes.push(h2);
   }
 
@@ -1179,13 +1179,13 @@ export function buildHouse(mats) {
 
   // Wadimbu pierced valance boards (exact flush alignment on front, portico chevron & BOTH sides!)
   const wadSouthFront = buildWadimbuStrip(3.65, 0.24, mats.columnCream);
-  wadSouthFront.position.set(-4.25, 2.94, 3.64);
+  wadSouthFront.position.set(-4.25, 2.94, 3.68);
 
   const wadVerandaL = buildWadimbuStrip(2.5, 0.24, mats.columnCream);
-  wadVerandaL.position.set(-1.17, verandaEaveY - 0.24, zEave + 0.015);
+  wadVerandaL.position.set(-1.17, verandaEaveY - 0.24, zEave + 0.045);
 
   const wadVerandaR = buildWadimbuStrip(2.53, 0.24, mats.columnCream);
-  wadVerandaR.position.set(4.185, verandaEaveY - 0.24, zEave + 0.015);
+  wadVerandaR.position.set(4.185, verandaEaveY - 0.24, zEave + 0.045);
 
   const wadPorticoChevron = buildGableWadimbu(
     porticoHalfW,
@@ -1193,7 +1193,7 @@ export function buildHouse(mats) {
     0.24,
     mats.columnCream
   );
-  wadPorticoChevron.position.set(porticoCX, verandaEaveY, zEave + 0.015);
+  wadPorticoChevron.position.set(porticoCX, verandaEaveY, zEave + 0.045);
 
   const wadVerandaSouth = buildSlopedWadimbu(
     zEave + 0.015 - zStart,
