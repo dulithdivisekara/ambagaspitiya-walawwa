@@ -1,0 +1,259 @@
+/* Phase 2: Bilingual Heritage Hotspots, Auto-Tour & Shortcuts */
+.hotspot-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+body.ui-collapsed .hotspot-layer,
+body.ui-collapsed .hotspot-card,
+body.ui-collapsed .shortcuts-modal {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.hotspot-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fffaf3;
+  background: var(--terracotta);
+  color: #fffaf3;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(20, 12, 8, 0.35);
+  transition: transform 0.16s ease, background 0.2s ease;
+}
+
+.hotspot-pin:hover,
+.hotspot-pin.active {
+  transform: translate(-50%, -50%) scale(1.18);
+  background: #7f321c;
+}
+
+body.mode-night .hotspot-pin {
+  background: var(--amber);
+  color: #1c1610;
+  border-color: #1a2130;
+}
+
+.hotspot-card {
+  position: fixed;
+  left: calc(16px + var(--safe-left));
+  bottom: calc(84px + var(--safe-bottom));
+  width: min(320px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
+  padding: 14px 15px;
+  border-radius: 16px;
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotspot-card[hidden] {
+  display: none;
+}
+
+.hotspot-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hotspot-kicker {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--terracotta-deep);
+}
+
+body.mode-night .hotspot-kicker {
+  color: var(--amber);
+}
+
+.hotspot-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.hotspot-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.hotspot-body {
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.hotspot-close {
+  appearance: none;
+  border: 0;
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+body.mode-night .hotspot-close {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hotspot-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.hotspot-nav-btn {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+body.mode-night .hotspot-nav-btn {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hotspot-nav-btn:hover {
+  background: rgba(166, 74, 45, 0.16);
+}
+
+.hotspot-counter {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Compass Affordance */
+.compass-card .cmp-n,
+.compass-card .cmp-s,
+.compass-card .cmp-e,
+.compass-card .cmp-w,
+.compass-card .cmp-rose {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 1px 3px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.compass-card .cmp-n:hover,
+.compass-card .cmp-s:hover,
+.compass-card .cmp-e:hover,
+.compass-card .cmp-w:hover {
+  color: var(--terracotta);
+  background: rgba(166, 74, 45, 0.1);
+}
+
+body.mode-night .compass-card .cmp-n:hover,
+body.mode-night .compass-card .cmp-s:hover,
+body.mode-night .compass-card .cmp-e:hover,
+body.mode-night .compass-card .cmp-w:hover {
+  color: var(--amber);
+}
+
+/* Keyboard Shortcuts Modal */
+.shortcuts-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border-radius: 18px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shortcuts-modal[hidden] {
+  display: none;
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shortcuts-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.shortcuts-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 14px;
+  align-items: center;
+  font-size: 0.76rem;
+}
+
+.shortcuts-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  text-align: center;
+}
+
+body.mode-night .shortcuts-key {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.shortcuts-pill {
+  padding: 0 9px;
+  min-width: 32px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .shortcuts-pill {
+    display: none;
+  }
+
+  .hotspot-card {
+    left: calc(10px + var(--safe-left));
+    bottom: calc(66px + var(--safe-bottom));
+    width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
+  }
+}
