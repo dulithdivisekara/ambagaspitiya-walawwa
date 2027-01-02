@@ -1,27 +1,113 @@
 <!doctype html>
+<!--
+     _       _ _ _   _
+  __| |_   _| (_) |_| |__   _ __ ___   ___
+ / _` | | | | | | __| '_ \ | '_ ` _ \ / _ \
+| (_| | |_| | | | |_| | | || | | | | |  __/
+ \__,_|\__,_|_|_|\__|_| |_||_| |_| |_|\___|
+
+  Terminal CV: curl -s whoami.dulith.me
+-->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a211d" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Ambagaspitiya Walawwa — Interactive 3D Exterior Plan</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,3 3,15 7,15 7,28 25,28 25,15 29,15' fill='%23a64a2d'/><rect x='13' y='19' width='6' height='9' fill='%23f8f3ea'/></svg>" />
+    <meta name="description" content="Interactive 3D exterior web showcase of Ambagaspitiya Walawwa, a 100+ year old early Kandyan Sri Lankan ancestral home along B242 Kudugala-Wattegama Road." />
+    <meta name="author" content="Dulith Divisekara" />
+    <link rel="canonical" href="https://ambagaspitiya-walawwa.dulith.me/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ambagaspitiya Walawwa — Interactive 3D Exterior Plan" />
+    <meta property="og:description" content="Explore a 100+ year old early Kandyan Sri Lankan ancestral home in interactive 3D with Day, Golden Hour, and Night lighting." />
+    <meta property="og:url" content="https://ambagaspitiya-walawwa.dulith.me/" />
+    <meta property="og:image" content="https://ambagaspitiya-walawwa.dulith.me/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ambagaspitiya Walawwa — Interactive 3D Exterior Plan" />
+    <meta name="twitter:description" content="Explore a 100+ year old early Kandyan Sri Lankan ancestral home in interactive 3D with Day, Golden Hour, and Night lighting." />
+    <meta name="twitter:image" content="https://ambagaspitiya-walawwa.dulith.me/og-image.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Ambagaspitiya Walawwa",
+            "alternateName": "අඹගස්පිටිය වලව්ව",
+            "url": "https://ambagaspitiya-walawwa.dulith.me/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Ambagaspitiya Walawwa — Interactive 3D Exterior Plan",
+            "url": "https://ambagaspitiya-walawwa.dulith.me/",
+            "applicationCategory": "ArchitectureApplication",
+            "operatingSystem": "Any (WebGL Browser)",
+            "description": "Interactive 3D exterior showcase of a 100+ year old early Kandyan Sri Lankan ancestral residence along B242 Kudugala-Wattegama Road.",
+            "license": "https://github.com/dulithdivisekara/ambagaspitiya-walawwa/blob/main/LICENSE",
+            "codeRepository": "https://github.com/dulithdivisekara/ambagaspitiya-walawwa",
+            "author": {
+              "@type": "Person",
+              "name": "Dulith Divisekara",
+              "url": "https://dulith.me"
+            }
+          },
+          {
+            "@type": "Person",
+            "name": "Dulith Divisekara",
+            "url": "https://dulith.me",
+            "sameAs": ["https://github.com/dulithdivisekara"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="canvas-wrap"></div>
+    <main id="viewport" aria-label="Interactive 3D exterior view of Ambagaspitiya Walawwa">
+      <div id="canvas-wrap"></div>
+      <noscript>
+        <style>
+          #loading, .hud-top-left, .hud-top-right, .hud-bottom { display: none !important; }
+          html, body { overflow: auto !important; background: #f4f3ef !important; color: #1a1917 !important; }
+          .noscript-card { max-width: 38rem; margin: 4rem auto; padding: 2rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; }
+          .noscript-card h2 { font-family: Georgia, serif; color: #a64a2d; margin-bottom: 0.75rem; }
+          .noscript-card p { margin-bottom: 1rem; color: #3a312a; }
+          .noscript-card ul { list-style: none; display: flex; gap: 1rem; flex-wrap: wrap; padding: 0; }
+          .noscript-card a { color: #a64a2d; text-decoration: underline; }
+        </style>
+        <article class="noscript-card">
+          <h2>Ambagaspitiya Walawwa (අඹගස්පිටිය වලව්ව)</h2>
+          <p>
+            Interactive 3D exterior architectural showcase of a 100+ year old early Kandyan
+            Sri Lankan ancestral residence along B242 Kudugala-Wattegama Road. JavaScript and
+            WebGL are required to explore the live 3D model.
+          </p>
+          <ul>
+            <li><a href="https://github.com/dulithdivisekara/ambagaspitiya-walawwa">Source Code on GitHub</a></li>
+            <li><a href="https://dulith.me" rel="me">dulith.me</a></li>
+            <li><a href="https://github.com/dulithdivisekara" rel="me">GitHub Profile</a></li>
+          </ul>
+        </article>
+      </noscript>
+    </main>
 
     <!-- Loading Overlay -->
     <div id="loading" class="loading-overlay">
       <div class="loading-inner">
-        <h1 class="loading-title">Ambagaspitiya Walawwa</h1>
+        <p class="loading-title">Ambagaspitiya Walawwa</p>
         <div class="progress-track">
           <div id="progress-bar" class="progress-bar"></div>
         </div>

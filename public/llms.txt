@@ -1,0 +1,15 @@
+# Ambagaspitiya Walawwa (අඹගස්පිටිය වලව්ව)
+
+> Interactive 3D exterior architectural showcase of a 100+ year old early Kandyan Sri Lankan ancestral residence along B242 Kudugala-Wattegama Road, built with procedural Three.js geometry and 1K CC0 PBR textures.
+
+## Key Features
+- Lighting modes: Day, Golden Hour, and Night with warm exterior coach-lantern glow.
+- Camera presets: Front Elevation, South Side, North Gables, Veranda, Aerial Overview, Lamp Detail, and Rear Courtyard.
+- Free exploration: Orbit/pan/zoom, WASD/Arrow/Q/E keyboard movement, and optional mobile touch Walk Pad.
+- Toggleable vehicles: Toyota LiteAce van and Yamaha Ray ZR scooter.
+
+## Key Links
+- [Live 3D Viewer](https://ambagaspitiya-walawwa.dulith.me/): Interactive browser-native exterior model
+- [Source Code](https://github.com/dulithdivisekara/ambagaspitiya-walawwa): GitHub repository (PolyForm Noncommercial 1.0.0)
+- [Creator](https://dulith.me): Dulith Divisekara ([GitHub](https://github.com/dulithdivisekara))
+- [Terminal CV](https://whoami.dulith.me): `curl whoami.dulith.me`

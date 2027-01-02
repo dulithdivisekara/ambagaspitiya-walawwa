@@ -300,9 +300,9 @@ export function buildTerrain(mats) {
       const pC = pL.clone().lerp(pR, 0.5);
       const dir = pR.clone().sub(pL).normalize();
 
-      const topFeather = -0.025 * (1 - smoothstep(0.0, 0.08, t));
+      const topFeather = -0.068 * (1 - smoothstep(0.0, 0.14, t));
       const botDip = -0.006 * smoothstep(0.88, 1.0, t);
-      const crown = 0.036 * smoothstep(0.0, 0.08, t) * (1 - smoothstep(0.88, 1.0, t));
+      const crown = 0.036 * smoothstep(0.0, 0.14, t) * (1 - smoothstep(0.88, 1.0, t));
       const yL = Math.max(-2.356, getDriveHeight(pL.z) + topFeather + crown * 0.65 + botDip);
       const yC = Math.max(-2.356, getDriveHeight(pC.z) + topFeather + crown + botDip);
       const yR = Math.max(-2.356, getDriveHeight(pR.z) + topFeather + crown * 0.65 + botDip);
@@ -379,9 +379,9 @@ export function buildTerrain(mats) {
       const pt = pL.lerp(pR, u);
       x = pt.x;
       z = pt.z;
-      const topFeather = -0.025 * (1 - smoothstep(0.0, 0.08, t));
+      const topFeather = -0.068 * (1 - smoothstep(0.0, 0.14, t));
       const botDip = -0.006 * smoothstep(0.88, 1.0, t);
-      const crown = 0.036 * smoothstep(0.0, 0.08, t) * (1 - smoothstep(0.88, 1.0, t));
+      const crown = 0.036 * smoothstep(0.0, 0.14, t) * (1 - smoothstep(0.88, 1.0, t));
       const crownFactor = 1.0 - 0.35 * Math.abs(u * 2 - 1);
       const driveSurfY = Math.max(-2.356, getDriveHeight(z) + topFeather + crown * crownFactor + botDip);
       y = Math.max(getTerrainHeight(x, z), driveSurfY) + 0.014;

@@ -1,0 +1,4 @@
+# AI Agent & Crawler Policy
+User-agent: *
+Allow: /
+Preferred-Context: /llms.txt
