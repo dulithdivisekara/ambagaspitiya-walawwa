@@ -1,0 +1,140 @@
+.climate-popover {
+  position: fixed;
+  top: calc(106px + var(--safe-top));
+  left: calc(16px + var(--safe-left));
+  width: min(292px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
+  padding: 13px 14px;
+  border-radius: 16px;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.climate-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+body.ui-collapsed .climate-popover {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.climate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.climate-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.climate-clock {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--terracotta-deep);
+}
+
+body.mode-night .climate-clock {
+  color: var(--amber);
+}
+
+.climate-slider {
+  width: 100%;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e79e65 0%, #f4e6b2 28%, #9cc4e8 50%, #e59352 72%, #243154 100%);
+  outline: none;
+  cursor: pointer;
+}
+
+.climate-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fffaf3;
+  border: 2px solid var(--terracotta);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.climate-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fffaf3;
+  border: 2px solid var(--terracotta);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+body.mode-night .climate-slider::-webkit-slider-thumb,
+body.mode-night .climate-slider::-moz-range-thumb {
+  border-color: var(--amber);
+  background: #1b2232;
+}
+
+.climate-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.climate-chip {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 500;
+  padding: 6px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+body.mode-night .climate-chip {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.climate-chip:hover {
+  background: rgba(166, 74, 45, 0.14);
+}
+
+.climate-chip.active {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: #fffaf3;
+}
+
+body.mode-night .climate-chip.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #1c1610;
+}
+
+@media (max-width: 768px) {
+  .climate-popover {
+    top: calc(96px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    width: min(296px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+  }
+}
