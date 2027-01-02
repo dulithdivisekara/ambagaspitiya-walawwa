@@ -1,11 +1,12 @@
+/* Climate Popover (Desktop top-right anchored) */
 .climate-popover {
   position: fixed;
-  top: calc(106px + var(--safe-top));
-  left: calc(16px + var(--safe-left));
-  width: min(292px, calc(100vw - 32px - var(--safe-left) - var(--safe-right)));
-  padding: 13px 14px;
+  top: calc(62px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  width: 296px;
+  padding: 14px 15px;
   border-radius: 16px;
-  z-index: 18;
+  z-index: 24;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -26,6 +27,12 @@ body.ui-collapsed .climate-popover {
   pointer-events: none !important;
 }
 
+.climate-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .climate-header {
   display: flex;
   align-items: center;
@@ -34,7 +41,7 @@ body.ui-collapsed .climate-popover {
 }
 
 .climate-label {
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -99,12 +106,12 @@ body.mode-night .climate-slider::-moz-range-thumb {
   flex: 1;
   appearance: none;
   border: 1px solid var(--glass-border);
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.44);
   color: var(--ink);
   font-family: inherit;
   font-size: 0.69rem;
   font-weight: 500;
-  padding: 6px 6px;
+  padding: 6px 5px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -133,8 +140,6 @@ body.mode-night .climate-chip.active {
 
 @media (max-width: 768px) {
   .climate-popover {
-    top: calc(96px + var(--safe-top));
-    left: calc(10px + var(--safe-left));
-    width: min(296px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    display: none !important;
   }
 }

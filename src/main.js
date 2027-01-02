@@ -9,7 +9,6 @@ import { buildHouse } from './scene/house.js';
 import { buildLampsAndLightingFixtures } from './scene/lamps.js';
 import { buildPropsAndGarden } from './scene/props.js';
 import { initClimate } from './features/climate.js';
-import { initHotspots } from './features/hotspots.js';
 import { initTour } from './features/tour.js';
 import { initShortcuts } from './features/shortcuts.js';
 import { initTools } from './features/tools.js';
@@ -18,8 +17,8 @@ import { initQuality } from './features/quality.js';
 
 const PRESETS = {
   front: {
-    pos: new THREE.Vector3(1.2, 3.6, 15.2),
-    target: new THREE.Vector3(1.0, 2.5, 2.2),
+    pos: new THREE.Vector3(-6.8, 4.8, 15.4),
+    target: new THREE.Vector3(0.6, 2.2, 1.0),
   },
   side: {
     pos: new THREE.Vector3(-13.8, 3.1, -1.6),
@@ -100,7 +99,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#c8d8e6');
 scene.fog = new THREE.FogExp2('#c9d6dc', 0.0085);
 
-const PORTRAIT_PULLBACK_PRESETS = new Set(['front', 'side', 'north', 'aerial', 'rear']);
+const PORTRAIT_PULLBACK_PRESETS = new Set(['front', 'side', 'north', 'veranda', 'aerial', 'rear']);
 function getPresetPose(name) {
   const p = PRESETS[name];
   if (!p) return null;
@@ -108,7 +107,8 @@ function getPresetPose(name) {
   const pos = p.pos.clone();
   const target = p.target.clone();
   if (aspect < 1.0 && PORTRAIT_PULLBACK_PRESETS.has(name)) {
-    const pull = 1 + Math.min(0.42, (1.0 - aspect) * 0.72);
+    const mult = name === 'veranda' ? 0.42 : 0.72;
+    const pull = 1 + Math.min(0.48, (1.0 - aspect) * mult);
     const offset = pos.clone().sub(target).multiplyScalar(pull);
     pos.copy(target).add(offset);
   }
@@ -377,9 +377,15 @@ function setDrawerOpen(open) {
 if (controlsMenuBtn) {
   controlsMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    setDrawerOpen(!drawerOpen);
+    const next = !drawerOpen;
+    if (next) window.dispatchEvent(new CustomEvent('walawwa:popover', { detail: 'drawer' }));
+    setDrawerOpen(next);
   });
 }
+
+window.addEventListener('walawwa:popover', (e) => {
+  if (e.detail !== 'drawer' && drawerOpen) setDrawerOpen(false);
+});
 
 wrap.addEventListener('pointerdown', () => {
   if (drawerOpen) setDrawerOpen(false);
@@ -418,10 +424,15 @@ let vehiclesVisible = true;
 function setVehiclesVisible(v) {
   vehiclesVisible = Boolean(v);
   vehiclesGroup.visible = vehiclesVisible;
-  vehiclesBtn.classList.toggle('active', vehiclesVisible);
-  vehiclesBtn.setAttribute('aria-pressed', String(vehiclesVisible));
+  if (vehiclesBtn) {
+    vehiclesBtn.classList.toggle('active', vehiclesVisible);
+    vehiclesBtn.setAttribute('aria-pressed', String(vehiclesVisible));
+  }
 }
-vehiclesBtn.addEventListener('click', () => setVehiclesVisible(!vehiclesVisible));
+function toggleVehicles() {
+  setVehiclesVisible(!vehiclesVisible);
+  return vehiclesVisible;
+}
 
 // Optional Mobile Touch Walk Pad
 const heldTouchMoves = new Set();
@@ -498,13 +509,18 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 });
 
 // Modular feature frame updaters
+const preControlsUpdaters = [];
+function registerPreControlsUpdater(fn) {
+  preControlsUpdaters.push(fn);
+}
 const featureUpdaters = [];
 function registerFeatureUpdater(fn) {
   featureUpdaters.push(fn);
 }
 
 // Animation Loop
-const compassRose = document.getElementById('compass-rose');
+const compassRotor = document.getElementById('compass-rotor');
+const _cmpFwd = new THREE.Vector3();
 const timer = new THREE.Timer();
 let elapsedTotal = 0;
 function animate() {
@@ -512,7 +528,13 @@ function animate() {
   const dt = Math.min(0.05, timer.getDelta());
   elapsedTotal += dt;
 
-  if (animState) {
+  // Run pre-controls updaters (e.g. smooth cinematic tour); bypass OrbitControls damping if active
+  let bypassOrbit = false;
+  for (let i = 0; i < preControlsUpdaters.length; i++) {
+    if (preControlsUpdaters[i](dt, elapsedTotal)) bypassOrbit = true;
+  }
+
+  if (!bypassOrbit && animState) {
     animState.elapsed += dt;
     const t = Math.min(1, animState.elapsed / animState.duration);
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -533,6 +555,7 @@ function animate() {
   if (heldKeys.has('KeyQ') || heldTouchMoves.has('down')) moveY -= 1;
   if (moveF !== 0 || moveR !== 0 || moveY !== 0) {
     animState = null;
+    bypassOrbit = false;
     camera.getWorldDirection(_fwd);
     _fwd.y = 0;
     if (_fwd.lengthSq() > 1e-6) _fwd.normalize();
@@ -555,17 +578,25 @@ function animate() {
     controls.target.z += appliedDz;
   }
 
-  controls.update();
+  if (!bypassOrbit) {
+    controls.update();
+  }
 
   climate.update(dt, elapsedTotal, camera.position);
   for (let i = 0; i < featureUpdaters.length; i++) {
     featureUpdaters[i](dt, elapsedTotal);
   }
 
-  // Rotate compass needle to match azimuth relative to +Z (East/Front)
-  const az = controls.getAzimuthalAngle();
-  if (compassRose) {
-    compassRose.style.transform = `rotate(${Math.round((-az * 180) / Math.PI)}deg)`;
+  // Rotate analog compass dial so N points strictly toward world +X (carport / van side)
+  if (compassRotor) {
+    camera.getWorldDirection(_cmpFwd);
+    _cmpFwd.y = 0;
+    if (_cmpFwd.lengthSq() > 1e-6) {
+      _cmpFwd.normalize();
+      const northRad = Math.atan2(-_cmpFwd.z, _cmpFwd.x);
+      const northDeg = (northRad * 180) / Math.PI;
+      compassRotor.style.transform = `rotate(${northDeg.toFixed(1)}deg)`;
+    }
   }
 
   renderer.render(scene, camera);
@@ -593,13 +624,24 @@ if ('requestIdleCallback' in window) {
 }
 renderer.setAnimationLoop(animate);
 
-// --- Phase 2: Storytelling, Auto-Tour & Shortcuts ---
-initHotspots({ camera, flyTo, registerFeatureUpdater });
-initTour({ camera, controls, registerFeatureUpdater });
+// --- Phase 2: Auto-Tour & Shortcuts (Hotspots archived in _archive/) ---
+initTour({ camera, controls, renderer, registerPreControlsUpdater });
 initShortcuts({ setPreset });
 
 // --- Phase 3: Exploration Tools & Sharing ---
-initTools({ scene, camera, renderer, controls, house, terrain, getTerrainHeight, registerFeatureUpdater, flyTo });
+initTools({
+  scene,
+  camera,
+  renderer,
+  controls,
+  house,
+  terrain,
+  getTerrainHeight,
+  registerFeatureUpdater,
+  flyTo,
+  toggleVehicles,
+  getVehiclesVisible: () => vehiclesVisible,
+});
 
 // --- Phase 4: Soundscape & Quality Switcher ---
 initAudio();
