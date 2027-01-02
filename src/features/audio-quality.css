@@ -1,0 +1,29 @@
+/* Phase 4: Soundscape & Quality Switcher */
+.fps-badge {
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  z-index: 15;
+  pointer-events: none;
+}
+
+.fps-badge[hidden] {
+  display: none;
+}
+
+body.ui-collapsed .fps-badge {
+  opacity: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .fps-badge {
+    right: calc(10px + var(--safe-right));
+    bottom: calc(64px + var(--safe-bottom));
+  }
+}

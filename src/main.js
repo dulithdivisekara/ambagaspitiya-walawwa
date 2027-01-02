@@ -13,6 +13,8 @@ import { initHotspots } from './features/hotspots.js';
 import { initTour } from './features/tour.js';
 import { initShortcuts } from './features/shortcuts.js';
 import { initTools } from './features/tools.js';
+import { initAudio } from './features/audio.js';
+import { initQuality } from './features/quality.js';
 
 const PRESETS = {
   front: {
@@ -598,6 +600,10 @@ initShortcuts({ setPreset });
 
 // --- Phase 3: Exploration Tools & Sharing ---
 initTools({ scene, camera, renderer, controls, house, terrain, getTerrainHeight, registerFeatureUpdater, flyTo });
+
+// --- Phase 4: Soundscape & Quality Switcher ---
+initAudio();
+initQuality({ renderer, sunLight, isMobile, registerFeatureUpdater });
 
 // Public debug / verification handle
 window.__walawwaApp = {
