@@ -12,6 +12,7 @@ import { initClimate } from './features/climate.js';
 import { initHotspots } from './features/hotspots.js';
 import { initTour } from './features/tour.js';
 import { initShortcuts } from './features/shortcuts.js';
+import { initTools } from './features/tools.js';
 
 const PRESETS = {
   front: {
@@ -594,6 +595,9 @@ renderer.setAnimationLoop(animate);
 initHotspots({ camera, flyTo, registerFeatureUpdater });
 initTour({ camera, controls, registerFeatureUpdater });
 initShortcuts({ setPreset });
+
+// --- Phase 3: Exploration Tools & Sharing ---
+initTools({ scene, camera, renderer, controls, house, terrain, getTerrainHeight, registerFeatureUpdater, flyTo });
 
 // Public debug / verification handle
 window.__walawwaApp = {
